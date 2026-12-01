@@ -1,3 +1,5 @@
+// Browser presentation only. Python owns filtering, picking, validation,
+// persistence, and response construction.
 const wheelColors = ["#ffffff", "#fbcfe8", "#e6f4ff", "#e8f6eb", "#fff9e8", "#fff0e4"];
 
 const state = {

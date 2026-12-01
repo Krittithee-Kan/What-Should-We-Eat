@@ -22,17 +22,25 @@
   - A damaged save file does not crash the app; broken entries are skipped and the user is told how many.
 - Simulations and exclusions: one computer, one saved list, no accounts, no maps or distance (we don't know where the user is), no online voting, no runtime AI. Restaurant data is typed in by hand.
 
+## Architecture
+- Python is the single source of truth for filtering, random selection,
+  validation, persistence and API response construction.
+- `app/logic/` contains application rules and web use cases.
+- `app/data/` validates and saves restaurant data.
+- `app/web.py` is a thin HTTP adapter over the Python logic.
+- `web/` contains browser presentation only: API requests, DOM updates and
+  animation. JavaScript does not reimplement application rules.
+
 ## Setup, run and test
 - Runtime versions and dependencies: Python; libraries are listed in
   `requirements.txt`. The web server uses only the Python standard library.
 - Install: `pip install -r requirements.txt`
 - Run web app: `python -m app.web`, then open `http://localhost:5173`
-- Run desktop app: `python -m app.main`
 - Test: `pytest`
-- Sample data: `app/sample/restaurants.py` includes 19 restaurants and 266
-  dishes with English display names; the desktop app loads it automatically.
+- Sample data: `app/sample/restaurants.py` includes 200 restaurants and 1,784
+  dishes with English display names; the web app loads it automatically.
 
 ## Reused work and limitations
-- Libraries, starter templates, code and assets: pytest (testing); tkinter
-  (desktop UI); Python's built-in HTTP server (web UI).
+- Libraries, starter templates, code and assets: pytest (testing), Python's
+  built-in HTTP server, and browser-native HTML, CSS and JavaScript.
 - Known limitations: [what users should know]

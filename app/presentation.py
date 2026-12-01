@@ -1,4 +1,4 @@
-"""Small presentation adapters; application rules remain in ``app.logic``."""
+"""Small presentation adapters used by the web interface."""
 
 CUISINE_LABELS = {
     "thai": "Thai",
@@ -56,7 +56,7 @@ def display_dish_name(dish):
 
 
 def build_dish_candidates(matches):
-    """Flatten Python match results for the shared dish-wheel presentation."""
+    """Flatten Python match results for the web dish-wheel presentation."""
     candidates = []
     for restaurant, dishes in matches:
         for dish in dishes:
