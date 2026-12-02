@@ -14,6 +14,11 @@ A user adds a few restaurants, closes and reopens the app, chooses filters (pric
 8. Animation that lands on the picked restaurant; user feedback session; fixes. (Frontend member, reviewed by Krittithee)
 
 ## Plan review
+- 2026-12-02 — Add six individually named, source-backed Salaya-area
+  restaurants with sequential IDs r201–r206. Exclude generic campus food
+  facilities and candidates without a verified menu because the sample-data
+  contract requires at least one dish. Support Italian cuisine, update
+  sample-data expectations and documentation, and verify with pytest.
 - Price range: replace the slider with optional minimum/maximum numeric inputs.
   Validate in Python, update matches on input, require max > min when both
   are present, and disable filtered spin until validation succeeds.
