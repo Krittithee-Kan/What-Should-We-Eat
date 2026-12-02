@@ -1,0 +1,5 @@
+backups/
+verification.json
+integration_verification.json
+catalog.json
+__pycache__/
