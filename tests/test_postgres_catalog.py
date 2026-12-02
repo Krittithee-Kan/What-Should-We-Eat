@@ -41,7 +41,8 @@ def test_readonly_query_adapts_dish_type_and_keeps_unknown_price(monkeypatch, tm
     assert detail['menu_items'][0]['variant'] == 'large'
     assert detail['menu_items'][0]['price_status'] == 'source_listed'
     assert detail['menu_items'][0]['current_price_status'] == 'unknown'
-    assert service.bootstrap()['spin_dish_count'] == 0
+    # A dish without a price can still be spun when no budget is set.
+    assert service.bootstrap()['spin_dish_count'] == 1
     args, kwargs = calls[0]
     assert 'wswe_app' in args and 'wswe_owner' not in args
     assert 'unit-test-secret' not in str(args)

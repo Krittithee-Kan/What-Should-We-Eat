@@ -257,7 +257,7 @@ function renderDetail() {
   if(state.meal){
     const chosen=element('section',null,'selected-meal');
     const copy=element('div',null,'selected-meal-copy');
-    copy.append(element('p',state.meal.is_demo?'YOUR MENU · DEMO':'YOUR MENU','eyebrow'),element('h3',state.meal.dish_name),element('p',`฿${state.meal.price_thb}`));
+    copy.append(element('p',state.meal.is_demo?'YOUR MENU · DEMO':'YOUR MENU','eyebrow'),element('h3',state.meal.dish_name),element('p',state.meal.price_label??`฿${state.meal.price_thb}`));
     if(state.meal.surprise)copy.append(element('p','Surprise me · selected without filters'));
     chosen.append(copy,spinnyImage('happy','spinny-meal'));content.append(chosen);
   }

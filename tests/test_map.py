@@ -232,9 +232,23 @@ def test_wheel_uniform_dishes_surprise_uniform_restaurants(tmp_path, monkeypatch
     assert result['selected']['dish_name']=='One'
 
 
-def test_wheel_does_not_invent_menu_or_unknown_prices(tmp_path):
-    s=MapService(catalog(tmp_path,[restaurant(menu_items=[{'display_name':'No price','price_thb':None}])]))
-    assert len(s.matches({})['restaurants'])==1
+def test_dishes_without_a_price_join_the_wheel_only_without_a_budget(tmp_path):
+    s=MapService(catalog(tmp_path,[restaurant(menu_items=[{'display_name':'No price','price_thb':None},
+        {'display_name':'From price','price_thb':59,'price_type':'starting_at'}])]))
+    assert s.matches({})['dish_count']==2
+    names={s.spin({})['selected']['dish_name'] for _ in range(40)}
+    assert names=={'No price','From price'}
+    labels={s.surprise({})['selected']['price_label'] for _ in range(40)}
+    assert labels=={'Price not listed','From ฿59'}
+    assert s.spin({})['selected']['detail'].endswith(('Price not listed','From ฿59'))
+    # With a budget nobody can tell if these fit, so the wheel has nothing.
+    for budget in ({'max_price':100}, {'min_price':0}, {'min_price':10,'max_price':80}):
+        assert s.matches(budget)['dish_count']==0
+        assert s.spin(budget)['selected'] is None
+
+
+def test_wheel_still_does_not_invent_a_menu(tmp_path):
+    s=MapService(catalog(tmp_path,[restaurant(menu_items=[])]))
     assert s.matches({})['dish_count']==0
     assert s.spin({})['selected'] is None
     assert s.surprise({})['selected'] is None
@@ -323,6 +337,7 @@ def test_wheel_uses_only_the_nearest_branch_of_a_chain(tmp_path, monkeypatch):
 def test_nearest_branch_follows_the_users_location(tmp_path, monkeypatch):
     s = MapService(catalog(tmp_path, chain_rows()))
     monkeypatch.setattr('app.map.service.random.random', lambda: 0)
+    monkeypatch.setattr('app.map.service.random.choice', lambda items: items[0])
     near_far_branch = {'origin': {'latitude': CENTER[0] + 4 / 111.2, 'longitude': CENTER[1]}}
     assert s.spin(near_far_branch)['selected']['restaurant_id'] == 'yog-far'
     assert s.surprise(near_far_branch)['selected']['restaurant_id'] == 'yog-far'

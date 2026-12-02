@@ -55,6 +55,8 @@
   function render(user) {
     box.replaceChildren();
     logoutRow.hidden = !user;
+    // Only logged-in users may change restaurants directly (the server checks this too).
+    document.getElementById("manage-open").hidden = !user;
     const name = document.createElement("span");
     name.className = "account-name";
     if (user) {

@@ -37,7 +37,7 @@ def test_synthetic_prices_are_rejected(bulk):
     with pytest.raises(ValueError):bulk.price_fields(dict(row(),price_status='estimated'))
 
 
-def test_brand_and_starting_prices_are_browsable_but_not_spin_candidates(monkeypatch):
+def test_brand_and_starting_prices_are_browsable_and_join_the_wheel_only_without_a_budget(monkeypatch):
     from app.data import postgres_catalog
     restaurant={'id':'unit','name':'Unit restaurant','latitude':CENTER[0],'longitude':CENTER[1],
                 'menu_items':[{'id':'unknown','dish':'Unknown price','price_thb':None,'price_type':'unknown'},
@@ -51,5 +51,8 @@ def test_brand_and_starting_prices_are_browsable_but_not_spin_candidates(monkeyp
     assert detail['menu_count']==3 and detail['brand_menu_count']==1
     assert detail['menu_items'][1]['price_thb'] is None
     assert detail['menu_items'][1]['listed_price_thb']==80
-    assert service.bootstrap()['spin_dish_count']==1
-    assert service.spin({})['selected']['menu_item_id']=='exact'
+    # No budget: every branch dish can be spun, even without an exact price. Brand menus never are.
+    assert service.bootstrap()['spin_dish_count']==3
+    # With a budget only the exact price can be checked.
+    assert service.spin({'max_price':100})['candidate_count']==1
+    assert service.spin({'max_price':100})['selected']['menu_item_id']=='exact'

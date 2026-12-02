@@ -90,6 +90,18 @@ def nearest_branches(pairs, reference):
     return [(row, dishes) for _, row, dishes in sorted(best.values(), key=lambda value: value[0])]
 
 
+def price_label(item):
+    """How a dish's price is shown after a spin, including dishes with no exact price."""
+    if item.get('price_thb') is not None:
+        return f"฿{item['price_thb']:g}"
+    listed = item.get('listed_price_thb')
+    if listed is not None and item.get('price_type') == 'starting_at':
+        return f"From ฿{listed:g}"
+    if listed is not None and item.get('price_type') == 'promotion':
+        return f"฿{listed:g} · Promotion"
+    return 'Price not listed'
+
+
 def unique_totals(rows):
     """Count each chain once, and each dish of a chain once even if many branches sell it."""
     chains, dishes = set(), set()
@@ -244,9 +256,12 @@ class MapService:
             raise ValueError('Cuisine and dish type selections must be arrays')
         query = str(payload.get('search', '')).strip().casefold()
         name_match = query in ' '.join([row['name'], row.get('name_en') or '', *row['alternative_names']]).casefold()
+        # Dishes without an exact price can only join when no budget is set:
+        # with a budget we cannot tell whether they fit.
+        budget_set = low is not None or high is not None
         menu = [{'dish': m['name'] + (f" · {m['variant']}" if m.get('variant') else ''), 'price': m['price_thb'], 'cuisine': m['cuisine'],
-                 'category': m['category'], 'menu_item_id': m['id'], 'is_demo': m['is_demo']}
-                for m in row['menu_items'] if m['price_thb'] is not None
+                 'category': m['category'], 'menu_item_id': m['id'], 'is_demo': m['is_demo'], 'price_label': price_label(m)}
+                for m in row['menu_items'] if (m['price_thb'] is not None or not budget_set)
                 and (not query or name_match or query in m['name'].casefold())]
         return matching_dishes({'menu': menu}, {'min_price': low, 'max_price': high,
                                                 'cuisines': cuisines, 'categories': categories})
@@ -259,8 +274,8 @@ class MapService:
         dish, row = chosen['dish'], chosen['restaurant']
         # Preserve source decimal prices; the original integer-price UI truncates them.
         result['selected'].update(restaurant_id=row['id'], menu_item_id=dish['menu_item_id'],
-                                  price_thb=dish['price'], is_demo=dish['is_demo'],
-                                  detail=f"{row['name']}  ·  ฿{dish['price']:g}")
+                                  price_thb=dish['price'], price_label=dish['price_label'], is_demo=dish['is_demo'],
+                                  detail=f"{row['name']}  ·  {dish['price_label']}")
         result['restaurant'] = self.detail(row['id'], payload)
         return result
 

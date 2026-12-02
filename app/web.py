@@ -187,6 +187,13 @@ class WebHandler(SimpleHTTPRequestHandler):
         morsel = cookies.get(COOKIE_NAME)
         return morsel.value if morsel else None
 
+    def _require_login_for_manage(self):
+        """Only logged-in users may change restaurants and menus directly; guests get 401."""
+        if _sessions.get(self._session_token()):
+            return True
+        self._send_json(401, {"error": "Please log in to manage restaurants."})
+        return False
+
     def _handle_auth_post(self):
         try:
             payload = self._read_json()
@@ -297,6 +304,8 @@ class WebHandler(SimpleHTTPRequestHandler):
             if urlsplit('http://' + self.headers.get('Host', '')).hostname not in {'localhost', '127.0.0.1', '::1'}:
                 self._send_json(403, {'error': 'Use the local restaurant editor.'})
                 return
+            if not self._require_login_for_manage():
+                return
             try:
                 if url.path == '/api/manage/bootstrap':
                     query = parse_qs(url.query)
@@ -371,6 +380,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                         or self.headers.get('Sec-Fetch-Site') == 'cross-site'
                         or origin and origin != 'http://' + self.headers.get('Host', '')):
                     self._send_json(403, {'error': 'Use the restaurant editor on this site.'})
+                    return
+                if not self._require_login_for_manage():
                     return
                 if not 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000:
                     self._send_json(413, {'error': 'Restaurant data is too large or missing.'})
