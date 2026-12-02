@@ -338,3 +338,17 @@ def test_a_closer_branch_without_matching_dishes_is_skipped(tmp_path, monkeypatc
     result = s.spin({'min_price': 50, 'max_price': 70})
     assert result['selected']['restaurant_id'] == 'yog-mid'
     assert result['candidate_count'] == 2
+
+
+def test_totals_count_each_chain_and_each_dish_once(tmp_path):
+    # Three Yoguruto branches sell the same Noodles and Tea; one also sells a large Tea.
+    rows = chain_rows()
+    rows[2]['menu_items'] = rows[2]['menu_items'] + [
+        {'menu_item_id': 'yog-mid-3', 'display_name': 'Tea', 'variant': 'large', 'price_thb': 30}]
+    s = MapService(catalog(tmp_path, rows))
+    totals = s.bootstrap()
+    assert (totals['count'], totals['menu_count']) == (4, 9)
+    assert totals['unique_restaurant_count'] == 2  # Yoguruto and Other Shop
+    assert totals['unique_menu_count'] == 5  # Yoguruto: Noodles, Tea, Tea (large); Other Shop: Noodles, Tea
+    result = s.matches({})
+    assert (len(result['restaurants']), result['restaurant_count']) == (4, 2)

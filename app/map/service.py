@@ -90,6 +90,18 @@ def nearest_branches(pairs, reference):
     return [(row, dishes) for _, row, dishes in sorted(best.values(), key=lambda value: value[0])]
 
 
+def unique_totals(rows):
+    """Count each chain once, and each dish of a chain once even if many branches sell it."""
+    chains, dishes = set(), set()
+    for row in rows:
+        key = chain_key(row)
+        chains.add(key)
+        for item in row.get('menu_items', []):
+            dishes.add((key, ' '.join(str(item['name']).split()).casefold(),
+                        ' '.join(str(item.get('variant') or '').split()).casefold()))
+    return len(chains), len(dishes)
+
+
 def public(row, reference=CENTER, detail=False):
     result = {k: v for k, v in row.items() if k not in {'menu_items', 'brand_menu_items', 'opening_intervals', 'alternative_names'}}
     result['distance_km'] = round(distance(reference, (row['latitude'], row['longitude'])), 3)
@@ -115,7 +127,8 @@ class MapService:
     def bootstrap(self):
         from .areas import map_views
         rows = self.catalog.rows.values()
-        return {'center': {'latitude': CENTER[0], 'longitude': CENTER[1]}, 'radius_km': RADIUS_KM,
+        unique_restaurants, unique_dishes = unique_totals(rows)
+        return {'unique_restaurant_count': unique_restaurants, 'unique_menu_count': unique_dishes,'center': {'latitude': CENTER[0], 'longitude': CENTER[1]}, 'radius_km': RADIUS_KM,
                 'area_choices': [{'value': key, 'label': label} for key, label in AREA_CHOICES],
                 'area_views': map_views(),
                 'count': len(self.catalog.rows), 'rejected_count': len(self.catalog.rejected),
@@ -204,7 +217,8 @@ class MapService:
             if row['matching_dish_count'] and chain_key(row) not in chains:
                 chains.add(chain_key(row))
                 dish_count += row['matching_dish_count']
-        return {'restaurants': rows, 'filters_active': filters_active, 'dish_count': dish_count, 'geojson': {'type': 'FeatureCollection', 'features': features},
+        return {'restaurants': rows, 'restaurant_count': len({chain_key(row) for row in rows}),
+                'filters_active': filters_active, 'dish_count': dish_count, 'geojson': {'type': 'FeatureCollection', 'features': features},
                 'distance_reference': 'your location' if payload.get('origin') else 'Mahidol campus center'}
 
     def detail(self, rid, payload=None):

@@ -102,7 +102,9 @@ function card(row) {
 }
 function renderList() {
   const list = $('restaurant-list'); list.setAttribute('aria-busy','false'); list.replaceChildren();
-  $('count').textContent = `${state.rows.length} restaurant${state.rows.length === 1 ? '' : 's'}`;
+  // Branches of one chain count as one restaurant; the list still shows every location.
+  const places = state.rows.length, unique = state.restaurantCount ?? places;
+  $('count').textContent = unique === places ? `${places} restaurant${places === 1 ? '' : 's'}` : `${unique} restaurant${unique === 1 ? '' : 's'} · ${places} locations`;
   if(!state.rows.length) {
     const empty = element('div', null, 'empty spinny-empty');
     empty.append(spinnyImage('no-results', 'spinny-empty-image'), element('p', 'No restaurants match. Try a wider budget or fewer filters.'));
@@ -128,13 +130,13 @@ async function refresh() {
   invalidate(); const generation = state.generation;
   try {
     const result = await api('/api/map/matches', filters(), 'matches'); if(generation !== state.generation) return;
-    state.rows = result.restaurants; state.geojson = result.geojson; state.filtersActive=result.filters_active;
+    state.rows = result.restaurants; state.restaurantCount = result.restaurant_count; state.geojson = result.geojson; state.filtersActive=result.filters_active;
     $('reference').textContent = `Straight-line distance from ${result.distance_reference}`;
     state.dishCount=result.dish_count;state.filterValid=true;setWheel(state.dishCount);
     $('picker-hint').textContent=state.dishCount?`${state.dishCount} matching dishes · Surprise me ignores filters.`:'No matching priced menus yet. You can still explore the map.';
     renderList(); updateMap(); syncPicker();
   } catch(error) { if(error.name === 'AbortError' || generation !== state.generation) return;
-    state.rows = []; state.dishCount=0;setWheel(0);state.geojson = emptyGeo(); renderList(); updateMap();syncPicker(); $('filter-error').textContent = error.message; $('filter-error').hidden = false;
+    state.rows = []; state.restaurantCount = 0; state.dishCount=0;setWheel(0);state.geojson = emptyGeo(); renderList(); updateMap();syncPicker(); $('filter-error').textContent = error.message; $('filter-error').hidden = false;
   }
 }
 function highlight() {
@@ -371,9 +373,9 @@ window.addEventListener('pagehide',()=>{headerObserver.disconnect();Object.keys(
 function renderCatalogTotals() {
     const number = new Intl.NumberFormat('en-US');
     const restaurantTotal = element('span', null, 'catalog-stat');
-    restaurantTotal.append(element('strong', number.format(state.data.count)), document.createTextNode(' restaurants'));
+    restaurantTotal.append(element('strong', number.format(state.data.unique_restaurant_count ?? state.data.count)), document.createTextNode(' restaurants'));
     const menuTotal = element('span', null, 'catalog-stat');
-    menuTotal.append(element('strong', number.format(state.data.menu_count)), document.createTextNode(' menu items'));
+    menuTotal.append(element('strong', number.format(state.data.unique_menu_count ?? state.data.menu_count)), document.createTextNode(' dishes'));
     $('catalog-stats').replaceChildren(restaurantTotal, menuTotal);
 }
 window.addEventListener('restaurant-catalog-updated',async()=>{
