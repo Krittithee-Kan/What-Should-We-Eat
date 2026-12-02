@@ -68,6 +68,28 @@ def origin_from(payload):
     return coordinate(origin['latitude'], origin['longitude'])
 
 
+def chain_key(row):
+    """Branches of one chain share a name (e.g. three Yoguruto shops); ignore capitals and extra spaces."""
+    return ' '.join(str(row['name']).split()).casefold()
+
+
+def nearest_branches(pairs, reference):
+    """Keep only the closest branch of each chain that still has dishes to offer.
+
+    pairs is a list of (restaurant row, matching dishes). Without this, a chain with
+    many branches would be picked far more often, and often at a far-away branch.
+    """
+    best = {}
+    for row, dishes in pairs:
+        if not dishes:
+            continue
+        rank = (distance(reference, (row['latitude'], row['longitude'])), row['id'])
+        key = chain_key(row)
+        if key not in best or rank < best[key][0]:
+            best[key] = (rank, row, dishes)
+    return [(row, dishes) for _, row, dishes in sorted(best.values(), key=lambda value: value[0])]
+
+
 def public(row, reference=CENTER, detail=False):
     result = {k: v for k, v in row.items() if k not in {'menu_items', 'brand_menu_items', 'opening_intervals', 'alternative_names'}}
     result['distance_km'] = round(distance(reference, (row['latitude'], row['longitude'])), 3)
@@ -175,7 +197,14 @@ class MapService:
                              'properties': {'id': first['id'], 'ids': json_ids(group),
                                             'name': first['name'] if len(group) == 1 else f'{len(group)} restaurants here',
                                             'category': category, 'group_count': len(group), 'highlighted': filters_active}})
-        return {'restaurants': rows, 'filters_active': filters_active, 'dish_count': sum(r['matching_dish_count'] for r in rows), 'geojson': {'type': 'FeatureCollection', 'features': features},
+        # Count what the wheel can land on: only the nearest branch of each chain.
+        chains = set()
+        dish_count = 0
+        for row in rows:
+            if row['matching_dish_count'] and chain_key(row) not in chains:
+                chains.add(chain_key(row))
+                dish_count += row['matching_dish_count']
+        return {'restaurants': rows, 'filters_active': filters_active, 'dish_count': dish_count, 'geojson': {'type': 'FeatureCollection', 'features': features},
                 'distance_reference': 'your location' if payload.get('origin') else 'Mahidol campus center'}
 
     def detail(self, rid, payload=None):
@@ -184,7 +213,12 @@ class MapService:
         return public(self.catalog.rows[rid], origin_from(payload or {}) or CENTER, True)
 
     def pick(self, payload):
-        matches = self.filtered(payload)
+        # filtered() is sorted nearest first, so the first branch of each chain is the nearest.
+        matches, chains = [], set()
+        for row in self.filtered(payload):
+            if chain_key(row) not in chains:
+                chains.add(chain_key(row))
+                matches.append(row)
         return {'restaurant': self.detail(random.choice(matches)['id'], payload) if matches else None}
 
     @staticmethod
@@ -219,13 +253,16 @@ class MapService:
     def spin(self, payload):
         matches = [(self.catalog.rows[r['id']], self._menu(self.catalog.rows[r['id']], payload))
                    for r in self.filtered(payload)]
+        matches = nearest_branches(matches, origin_from(payload) or CENTER)
         return self._selection(build_dish_candidates(matches), random.random(), 'Filtered menu matches', payload)
 
     def surprise(self, payload):
         # Same two-stage selection as the original: restaurant, then one dish.
         # Only local, in-scope, non-closed restaurants with known priced menus qualify.
-        restaurants = [{**r, 'menu': self._menu(r, {})} for r in self.catalog.rows.values()
-                       if r['business_status'] not in {'closed', 'permanently_closed', 'temporarily_closed'}]
+        open_rows = [(r, self._menu(r, {})) for r in self.catalog.rows.values()
+                     if r['business_status'] not in {'closed', 'permanently_closed', 'temporarily_closed'}]
+        restaurants = [{**r, 'menu': dishes}
+                       for r, dishes in nearest_branches(open_rows, origin_from(payload) or CENTER)]
         row, dishes = choose_restaurant(restaurants, {}, random.random())
         candidates = build_dish_candidates([(row, dishes)]) if row else []
         return self._selection(candidates, random.random(), 'A surprise from the full list',

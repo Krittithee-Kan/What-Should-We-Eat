@@ -219,8 +219,8 @@ def test_wheel_filters_apply_to_the_same_dish(tmp_path, monkeypatch):
 
 
 def test_wheel_uniform_dishes_surprise_uniform_restaurants(tmp_path, monkeypatch):
-    rows=[restaurant('a',menu_items=[{'display_name':'One','price_thb':40}]),
-          restaurant('b',menu_items=[{'display_name':str(i),'price_thb':50+i} for i in range(3)]),
+    rows=[restaurant('a',display_name='Shop A',menu_items=[{'display_name':'One','price_thb':40}]),
+          restaurant('b',display_name='Shop B',menu_items=[{'display_name':str(i),'price_thb':50+i} for i in range(3)]),
           restaurant('closed',business_status='permanently_closed'),restaurant('no-menu',menu_items=[])]
     s=MapService(catalog(tmp_path,rows))
     monkeypatch.setattr('app.map.service.random.random',lambda:.4)
@@ -297,3 +297,44 @@ def test_google_handoff_does_not_force_a_travel_mode(tmp_path):
     assert query=={'api':['1'],'destination':[f'{CENTER[0]},{CENTER[1]}']}
     assert 'speeds_kmh' not in s.bootstrap()
     assert not hasattr(s,'route')
+
+
+def chain_rows():
+    # Three Yoguruto branches about 0.5, 2 and 4 km north of campus, plus one other shop.
+    def branch(rid, km, name='Yoguruto', **values):
+        return restaurant(rid, display_name=name, latitude=CENTER[0] + km / 111.2, **values)
+    return [branch('yog-far', 4), branch('yog-near', 0.5, name='  yoguruto '), branch('yog-mid', 2),
+            branch('other', 3, name='Other Shop')]
+
+
+def test_wheel_uses_only_the_nearest_branch_of_a_chain(tmp_path, monkeypatch):
+    s = MapService(catalog(tmp_path, chain_rows()))
+    picked = set()
+    for number in (0, .2, .4, .6, .8, .99):
+        monkeypatch.setattr('app.map.service.random.random', lambda: number)
+        result = s.spin({})
+        assert result['candidate_count'] == 4  # 2 dishes x (nearest Yoguruto + Other Shop)
+        picked.add(result['selected']['restaurant_id'])
+    assert picked == {'yog-near', 'other'}
+    assert s.matches({})['dish_count'] == 4
+    assert len(s.matches({})['restaurants']) == 4  # the map and list still show every branch
+
+
+def test_nearest_branch_follows_the_users_location(tmp_path, monkeypatch):
+    s = MapService(catalog(tmp_path, chain_rows()))
+    monkeypatch.setattr('app.map.service.random.random', lambda: 0)
+    near_far_branch = {'origin': {'latitude': CENTER[0] + 4 / 111.2, 'longitude': CENTER[1]}}
+    assert s.spin(near_far_branch)['selected']['restaurant_id'] == 'yog-far'
+    assert s.surprise(near_far_branch)['selected']['restaurant_id'] == 'yog-far'
+    assert s.pick(near_far_branch)['restaurant']['id'] == 'yog-far'
+    assert s.surprise({})['selected']['restaurant_id'] == 'yog-near'
+
+
+def test_a_closer_branch_without_matching_dishes_is_skipped(tmp_path, monkeypatch):
+    rows = chain_rows()
+    rows[1]['menu_items'] = [{'menu_item_id': 'tea', 'display_name': 'Tea', 'price_thb': 20}]
+    s = MapService(catalog(tmp_path, rows))
+    monkeypatch.setattr('app.map.service.random.random', lambda: 0)
+    result = s.spin({'min_price': 50, 'max_price': 70})
+    assert result['selected']['restaurant_id'] == 'yog-mid'
+    assert result['candidate_count'] == 2
