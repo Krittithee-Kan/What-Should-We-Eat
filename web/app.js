@@ -1,3 +1,5 @@
+// Browser presentation only. Python owns filtering, picking, validation,
+// persistence, and response construction.
 const wheelColors = ["#ffffff", "#fbcfe8", "#e6f4ff", "#e8f6eb", "#fff9e8", "#fff0e4"];
 
 const state = {
@@ -5,14 +7,14 @@ const state = {
   categories: new Set(),
   cuisineChoices: [],
   categoryChoices: [],
-  priceCeiling: 1000,
+  priceValid: false,
   spinning: false,
   rotation: 0,
   matchRequest: 0,
 };
 
 const elements = Object.fromEntries([
-  "dataset-count", "price-slider", "price-output", "price-ceiling", "cuisine-chips",
+  "dataset-count", "min-price", "max-price", "price-error", "cuisine-chips",
   "category-chips", "spin-matches", "surprise", "reset", "match-count",
   "restaurant-list", "result-eyebrow", "result-title", "result-detail", "wheel", "wheel-count",
 ].map((id) => [id, document.getElementById(id)]));
@@ -27,13 +29,18 @@ async function requestJson(path, payload) {
       };
   const response = await fetch(path, options);
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(body.error || `Request failed (${response.status})`);
+    error.field = body.field;
+    throw error;
+  }
   return body;
 }
 
 function currentFilters() {
   return {
-    max_price: Number(elements["price-slider"].value),
+    min_price: elements["min-price"].validity.badInput ? "invalid" : elements["min-price"].value,
+    max_price: elements["max-price"].validity.badInput ? "invalid" : elements["max-price"].value,
     cuisines: [...state.cuisines],
     categories: [...state.categories],
   };
@@ -73,7 +80,6 @@ function setWheel(count) {
 
 function renderRestaurantList(result) {
   elements["match-count"].textContent = result.match_count;
-  elements["price-output"].textContent = result.price_label;
   elements["restaurant-list"].replaceChildren();
 
   if (!result.matches.length) {
@@ -112,18 +118,45 @@ function renderRestaurantList(result) {
 
 async function renderMatches() {
   const requestNumber = ++state.matchRequest;
+  state.priceValid = false;
+  syncActions();
   try {
     const result = await requestJson("/api/matches", currentFilters());
-    if (requestNumber === state.matchRequest) renderRestaurantList(result);
+    if (requestNumber === state.matchRequest) {
+      showPriceError("");
+      state.priceValid = true;
+      syncActions();
+      renderRestaurantList(result);
+    }
   } catch (error) {
-    if (requestNumber === state.matchRequest) showError(error);
+    if (requestNumber !== state.matchRequest) return;
+    if (error.field === "price_range") {
+      showPriceError(error.message);
+      elements["restaurant-list"].replaceChildren();
+      elements["match-count"].textContent = "Enter a valid price range";
+      setWheel(0);
+    } else {
+      showError(error);
+    }
   }
+}
+
+function showPriceError(message) {
+  elements["price-error"].textContent = message;
+  elements["price-error"].hidden = !message;
+  for (const id of ["min-price", "max-price"]) {
+    elements[id].setAttribute("aria-invalid", String(Boolean(message)));
+  }
+}
+
+function syncActions() {
+  elements["spin-matches"].disabled = state.spinning || !state.priceValid;
+  elements.surprise.disabled = state.spinning;
 }
 
 function setSpinning(spinning) {
   state.spinning = spinning;
-  elements["spin-matches"].disabled = spinning;
-  elements.surprise.disabled = spinning;
+  syncActions();
 }
 
 function showError(error) {
@@ -166,7 +199,7 @@ function spinToSelection(result) {
 }
 
 async function requestSelection(path, payload) {
-  if (state.spinning) return;
+  if (state.spinning || (path === "/api/spin" && !state.priceValid)) return;
   setSpinning(true);
   try {
     const result = await requestJson(path, payload);
@@ -183,8 +216,9 @@ async function requestSelection(path, payload) {
 function resetFilters() {
   state.cuisines.clear();
   state.categories.clear();
-  elements["price-slider"].value = String(state.priceCeiling);
-  elements["price-output"].textContent = "Any price";
+  elements["min-price"].value = "";
+  elements["max-price"].value = "";
+  showPriceError("");
   createChips(state.cuisineChoices, state.cuisines, elements["cuisine-chips"]);
   createChips(state.categoryChoices, state.categories, elements["category-chips"]);
   elements["result-eyebrow"].textContent = "Ready when you are";
@@ -193,7 +227,14 @@ function resetFilters() {
   renderMatches();
 }
 
-elements["price-slider"].addEventListener("input", renderMatches);
+for (const id of ["min-price", "max-price"]) {
+  elements[id].addEventListener("input", renderMatches);
+  elements[id].addEventListener("keydown", (event) => {
+    if (!event.ctrlKey && !event.metaKey && ["-", "+", "e", "E"].includes(event.key)) {
+      event.preventDefault();
+    }
+  });
+}
 elements["spin-matches"].addEventListener("click", () => {
   requestSelection("/api/spin", currentFilters());
 });
@@ -312,12 +353,6 @@ function showFormErrors(errors) {
 
 async function refreshDataset() {
   const bootstrap = await requestJson("/api/bootstrap");
-  const slider = elements["price-slider"];
-  const wasAnyPrice = Number(slider.value) >= Number(slider.max);
-  state.priceCeiling = bootstrap.price_ceiling;
-  slider.max = String(state.priceCeiling);
-  if (wasAnyPrice) slider.value = String(state.priceCeiling);
-  elements["price-ceiling"].textContent = bootstrap.price_ceiling_label;
   elements["dataset-count"].textContent = bootstrap.dataset_count;
   await renderMatches();
 }
@@ -402,12 +437,8 @@ manage["add-form"].addEventListener("submit", (event) => {
 
 async function start() {
   const bootstrap = await requestJson("/api/bootstrap");
-  state.priceCeiling = bootstrap.price_ceiling;
   state.cuisineChoices = bootstrap.cuisines;
   state.categoryChoices = bootstrap.categories;
-  elements["price-slider"].max = String(state.priceCeiling);
-  elements["price-slider"].value = String(state.priceCeiling);
-  elements["price-ceiling"].textContent = bootstrap.price_ceiling_label;
   elements["dataset-count"].textContent = bootstrap.dataset_count;
   if (bootstrap.storage_message) showStorageNotice(bootstrap.storage_message);
   createChips(state.cuisineChoices, state.cuisines, elements["cuisine-chips"]);
@@ -415,4 +446,5 @@ async function start() {
   await renderMatches();
 }
 
+syncActions();
 start().catch(showError);

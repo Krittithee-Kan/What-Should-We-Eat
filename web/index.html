@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <title>What Should We Eat?</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261202-1" />
   </head>
   <body>
     <div class="app-shell">
@@ -29,11 +29,18 @@
 
             <section class="filter-section" aria-labelledby="price-heading">
               <div class="section-heading">
-                <h3 id="price-heading">Maximum price</h3>
-                <output id="price-output" for="price-slider">Any price</output>
+                <h3 id="price-heading">Price range</h3>
               </div>
-              <input id="price-slider" type="range" min="0" max="1000" value="1000" step="1" />
-              <div class="range-labels"><span>฿0</span><span id="price-ceiling">฿1,000+</span></div>
+              <div class="price-range">
+                <label for="min-price">Min price (฿)
+                  <input id="min-price" type="number" min="0" step="any" inputmode="decimal" placeholder="Min price" aria-describedby="price-error" />
+                </label>
+                <span aria-hidden="true">—</span>
+                <label for="max-price">Max price (฿)
+                  <input id="max-price" type="number" min="0" step="any" inputmode="decimal" placeholder="Max price" aria-describedby="price-error" />
+                </label>
+              </div>
+              <p id="price-error" role="alert" hidden></p>
             </section>
 
             <section class="filter-section" aria-labelledby="cuisine-heading">
@@ -103,6 +110,6 @@
       <h3 class="saved-heading">Saved restaurants</h3>
       <ul class="manage-list" id="manage-list"></ul>
     </dialog>
-    <script type="module" src="/app.js"></script>
+    <script type="module" src="/app.js?v=20261202-1"></script>
   </body>
 </html>

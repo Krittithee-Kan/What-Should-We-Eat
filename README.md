@@ -13,7 +13,11 @@
 - Important behaviour rules:
   - Each restaurant has a menu of at least one dish. Price, cuisine and category belong to each dish, not to the restaurant.
   - Price = the price of that dish for one person, in whole baht.
-  - "Up to 60 baht" means 60 or less; a 60-baht dish does match.
+  - Price range uses optional inclusive minimum and maximum dish prices.
+    Leave both blank for all prices, or enter just one bound. Values must be
+    non-negative; when both are entered, maximum must be greater than minimum.
+    Matches update as you type. Invalid ranges show an inline error and disable
+    Spin my matches. Reset clears both fields.
   - Cuisine and category are chosen from fixed lists in `app/constants.py`. Each dish has exactly one cuisine and one category.
   - A restaurant matches only if at least one single dish passes all chosen filters by itself.
   - If nothing matches, the app says so and does not pick anything. It never drops a filter to force a result.
@@ -22,17 +26,25 @@
   - A damaged save file does not crash the app; broken entries are skipped and the user is told how many.
 - Simulations and exclusions: one computer, one saved list, no accounts, no maps or distance (we don't know where the user is), no online voting, no runtime AI. Restaurant data is typed in by hand.
 
+## Architecture
+- Python is the single source of truth for filtering, random selection,
+  validation, persistence and API response construction.
+- `app/logic/` contains application rules and web use cases.
+- `app/data/` validates and saves restaurant data.
+- `app/web.py` is a thin HTTP adapter over the Python logic.
+- `web/` contains browser presentation only: API requests, DOM updates and
+  animation. JavaScript does not reimplement application rules.
+
 ## Setup, run and test
 - Runtime versions and dependencies: Python; libraries are listed in
   `requirements.txt`. The web server uses only the Python standard library.
 - Install: `pip install -r requirements.txt`
 - Run web app: `python -m app.web`, then open `http://localhost:5173`
-- Run desktop app: `python -m app.main`
 - Test: `pytest`
-- Sample data: `app/sample/restaurants.py` includes 19 restaurants and 266
-  dishes with English display names; the desktop app loads it automatically.
+- Sample data: `app/sample/restaurants.py` includes 200 restaurants and 1,784
+  dishes with English display names; the web app loads it automatically.
 
 ## Reused work and limitations
-- Libraries, starter templates, code and assets: pytest (testing); tkinter
-  (desktop UI); Python's built-in HTTP server (web UI).
+- Libraries, starter templates, code and assets: pytest (testing), Python's
+  built-in HTTP server, and browser-native HTML, CSS and JavaScript.
 - Known limitations: [what users should know]

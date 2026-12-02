@@ -14,6 +14,13 @@ A user adds a few restaurants, closes and reopens the app, chooses filters (pric
 8. Animation that lands on the picked restaurant; user feedback session; fixes. (Frontend member, reviewed by Krittithee)
 
 ## Plan review
+- Price range: replace the slider with optional minimum/maximum numeric inputs.
+  Validate in Python, update matches on input, require max > min when both
+  are present, and disable filtered spin until validation succeeds.
+- 2026-12-01 — Scope changed to web-only. Remove the tkinter desktop entry
+  point and desktop UI modules, keep the Python web adapter and shared
+  application logic, and move presentation helpers out of the desktop UI
+  package. Verify with the full pytest suite and HTTP smoke checks.
 - 2026-11-26 — Confirmed Step 7 as the current scope. The frontend will use
   Python's built-in `tkinter`, call the existing filter and pick functions, and
   leave all behaviour rules and logic modules unchanged. The first screen will
@@ -22,6 +29,12 @@ A user adds a few restaurants, closes and reopens the app, chooses filters (pric
   dishes.
 
 ## Progress and revisions
+- 2026-12-01 — Web-only revision complete: removed the tkinter desktop entry
+  point and modules, moved shared presentation helpers to
+  `app/presentation.py`, and verified the web server and test suite.
+- 2026-12-01 — Refactored web use cases into `app/logic/web.py`; the HTTP
+  adapter now only coordinates requests and persistence, while browser
+  JavaScript is limited to DOM updates, API calls and animation.
 - 2026-11-26 — Picker UI complete: added the price slider, multi-select filters,
   filtered/surprise actions and dish-wheel animation without changing logic.
 - 2026-11-26 — Web runtime complete: the Python adapter calls the existing
