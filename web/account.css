@@ -1,0 +1,6 @@
+.header-right{display:flex;align-items:center;gap:20px;min-width:0}
+.account{display:flex;align-items:center;gap:10px;flex-shrink:0;font-size:13px;color:var(--muted)}
+.account strong{color:var(--ink);font-weight:650}
+.account a,.account button{min-height:38px;display:inline-flex;align-items:center;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--rose);font-weight:650;text-decoration:none;font-size:13px}
+.account a:hover,.account button:hover{border-color:var(--rose);background:var(--soft)}
+@media(max-width:700px){.header-right{gap:10px}.header-right .catalog-stats{display:none}.account .account-name{display:none}}

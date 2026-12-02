@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.cuisines (
 );
 INSERT INTO public.cuisines VALUES
  ('thai','Thai'),('japanese','Japanese'),('chinese','Chinese'),
- ('korean','Korean'),('western','Western'),('other','Other')
+ ('korean','Korean'),('western','Western'),('other','Other'),('italian','Italian')
 ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label;
 CREATE TABLE IF NOT EXISTS public.dish_types (
   id text PRIMARY KEY,

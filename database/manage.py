@@ -83,6 +83,8 @@ def start():
     if (HERE / 'bulk_schema.sql').exists():
         sql((HERE / 'bulk_schema.sql').read_text())
     sql((HERE / 'management.sql').read_text())
+    if (HERE / 'auth_schema.sql').exists():
+        sql((HERE / 'auth_schema.sql').read_text())
     sql('SET standard_conforming_strings=on; ALTER ROLE wswe_app PASSWORD '
         + literal(values['WSWE_APP_PASSWORD']) + ';')
     print('Database is healthy. Credentials: ' + str(ENV))
@@ -156,7 +158,7 @@ def prepare(release):
         source_ids.update(json.loads(r['source_ids']))
     restaurant_ids = {r['id'] for r in ready}
     dish_types = {'rice','noodles','soup','curry','sushi','shabu','bbq','seafood','salad','fast food','snacks','bakery','dessert','drinks','other'}
-    cuisines = {'thai','japanese','chinese','korean','western','other'}
+    cuisines = {'thai','japanese','chinese','korean','western','italian','other'}
     clean_menus = []
     for m in menus:
         price = m.get('price_thb')

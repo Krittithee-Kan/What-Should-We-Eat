@@ -13,6 +13,11 @@ Use the supplied transparent mascots beside the sidebar heading, in empty result
 and on the chosen meal card. Match poses to existing UI states, retain the wheel
 and controls, and verify desktop/mobile layout and reduced-motion behaviour.
 
+## Publish active restaurant data (2026-12-02)
+Share a credential-free, restorable SQL snapshot of 470 restaurants and 2,097
+branch menus. Move Salaya One's five restaurants to Tang Sin, keep source/price
+qualifiers, and verify clean-database import, repeat imports and catalog equality.
+
 ## 2026-12-02 — Header catalog totals
 Show the active catalog's restaurant and branch menu totals beside the site
 title. Count all branch menu items in Python, including unknown prices, independently
@@ -35,6 +40,11 @@ A user adds a few restaurants, closes and reopens the app, chooses filters (pric
 8. Animation that lands on the picked restaurant; user feedback session; fixes. (Frontend member, reviewed by Krittithee)
 
 ## Plan review
+- 2026-12-02 — Add six individually named, source-backed Salaya-area
+  restaurants with sequential IDs r201–r206. Exclude generic campus food
+  facilities and candidates without a verified menu because the sample-data
+  contract requires at least one dish. Support Italian cuisine, update
+  sample-data expectations and documentation, and verify with pytest.
 - Price range: replace the slider with optional minimum/maximum numeric inputs.
   Validate in Python, update matches on input, require max > min when both
   are present, and disable filtered spin until validation succeeds.
@@ -192,3 +202,10 @@ Restore the original saved-list dialog from commit d239e55 beside the top catalo
 
 ### Existing small-menu fill06
 Menu fill06: add source-backed dishes only to existing restaurants with small menus, starting at1–5branch entries. Preserve all existing identities, menu observations and areas. Reuse saved merchant evidence, distribute additions, back up and import a separate menu-only batch. No UI changes.
+
+### Merge teammate login and publish (2026-12-02)
+Preserve the teammate's account flow alongside database management, catalog totals,
+area controls and Spinny. Install both account and management schemas; support
+Italian in database imports and presentation. Verify authentication and restoration
+against an isolated PostgreSQL database, then commit as `merge conflict` and push
+main as explicitly requested.

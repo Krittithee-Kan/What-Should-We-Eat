@@ -6,10 +6,12 @@
 <link rel="icon" href="/icons/what-should-we-eat.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png?v=2" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" sizes="180x180">
-<link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=11">
-<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=15"></script>
-<link rel="stylesheet" href="/manage.css?v=2">
-<script type="module" src="/manage.js?v=3"></script>
+<link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=12">
+<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=16"></script>
+<link rel="stylesheet" href="/manage.css?v=3">
+<script type="module" src="/manage.js?v=4"></script>
+<link rel="stylesheet" href="/account.css?v=2">
+<script defer src="/account.js?v=1"></script>
 </head>
 <body>
 <header class="header">
@@ -17,6 +19,7 @@
   <div class="header-actions">
   <div class="catalog-stats" id="catalog-stats" role="status" aria-atomic="true" title="Total restaurants and branch menu items in the catalog, including menus without prices.">Loading catalog totals…</div>
     <button type="button" id="manage-open" aria-haspopup="dialog">Manage Restaurant</button>
+    <div class="account" id="account" aria-label="Account"></div>
   </div>
 </header>
 <main class="explorer">

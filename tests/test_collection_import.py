@@ -73,3 +73,9 @@ def test_withdrawal_cannot_also_be_an_incoming_menu(collection):
     data['withdrawn_menus'] = [dict(id='menu', reason='An add-on', source_url='https://example.org/menu')]
     with pytest.raises(ValueError):
         collection.validate(data)
+
+
+def test_italian_menu_can_be_imported(collection):
+    data = payload()
+    data['menus'][0].update(dish='Pasta', cuisine='italian')
+    collection.validate(data)

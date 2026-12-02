@@ -57,3 +57,10 @@
 }
 @media(max-width:400px){.restaurant-fields{grid-template-columns:1fr}.manage-dialog{padding:16px}.manage-dialog .add-actions{flex-direction:column}}
 .manage-dialog .saved-heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* The merged header keeps both catalog management and the account controls. */
+.header-actions{min-width:0;flex-wrap:wrap}
+@media(max-width:1100px) and (min-width:701px){
+ .header{height:auto;min-height:88px;flex-wrap:wrap;padding:14px 20px}
+ .header-actions{width:100%;justify-content:space-between}
+}
+@media(min-width:701px){.explorer{height:calc(100dvh - var(--header-height,88px))}}

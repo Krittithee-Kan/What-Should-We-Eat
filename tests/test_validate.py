@@ -50,6 +50,21 @@ def test_accepts_a_dish_without_a_name():
         assert validate_restaurant(_valid_restaurant(menu=[dish])) == []
 
 
+def test_accepts_italian_cuisine():
+    assert validate_restaurant(
+        _valid_restaurant(
+            menu=[
+                _valid_dish(
+                    dish="Pizza",
+                    cuisine="italian",
+                    category="fast food",
+                    price=79,
+                )
+            ]
+        )
+    ) == []
+
+
 @pytest.mark.parametrize("restaurant", [None, "Siam Kitchen", []])
 def test_rejects_non_dictionary_restaurant_input(restaurant):
     assert validate_restaurant(restaurant) == [
@@ -97,7 +112,7 @@ def test_rejects_missing_cuisine_category_and_price():
     )
 
     assert errors == [
-        "dish 1: cuisine must be one of: thai, japanese, chinese, korean, western, other",
+        "dish 1: cuisine must be one of: thai, japanese, chinese, korean, western, italian, other",
         "dish 1: category must be one of: rice, noodles, soup, curry, sushi, shabu, bbq, seafood, salad, fast food, snacks, bakery, dessert, drinks, other",
         "dish 1: price must be a whole number, 0 or more",
     ]
@@ -109,7 +124,7 @@ def test_rejects_missing_cuisine_category_and_price():
         (
             "cuisine",
             "martian",
-            "cuisine must be one of: thai, japanese, chinese, korean, western, other",
+            "cuisine must be one of: thai, japanese, chinese, korean, western, italian, other",
         ),
         (
             "category",
@@ -171,7 +186,7 @@ def test_reports_multiple_errors_with_each_dish_position():
     )
 
     assert errors == [
-        "dish 1: cuisine must be one of: thai, japanese, chinese, korean, western, other",
+        "dish 1: cuisine must be one of: thai, japanese, chinese, korean, western, italian, other",
         "dish 1: price must be a whole number, 0 or more",
         "dish 2: dish must be a dictionary",
     ]

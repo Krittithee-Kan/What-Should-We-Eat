@@ -7,8 +7,14 @@ default. The legacy `saved/restaurants.json` file is unchanged.
 
 ## Local snapshot — 2026-12-02
 
+The shared [SQL seed](seed/README.md) now contains **470 restaurants and 2,097
+branch menu items**, plus separate brand data. It reproduces the active map
+catalog without requiring the external release. Earlier counts below describe
+previous collection stages. Salaya One's five restaurants now belong to Tang Sin;
+the Fourth category is labeled The Fourth Salaya only.
+
 These counts describe the maintainer's imported database, not a fresh clone.
-The repository contains schema, import tools and demo fixtures; real release files,
+The repository contains schema, import tools, demo fixtures and the shared seed; raw release files,
 ZIP inputs, collection manifests, credentials and database backups are separate.
 `python database/manage.py start` creates an empty database. Obtain the matching
 source files before running imports. The default release directory is

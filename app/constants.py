@@ -1,4 +1,12 @@
-CUISINES = ["thai", "japanese", "chinese", "korean", "western", "other"]
+CUISINES = [
+    "thai",
+    "japanese",
+    "chinese",
+    "korean",
+    "western",
+    "italian",
+    "other",
+]
 
 CATEGORIES = [
     "rice",

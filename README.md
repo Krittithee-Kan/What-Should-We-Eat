@@ -58,9 +58,10 @@ python -m app.web
 ```
 
 Open `http://localhost:5173`. Without `MAP_DATA_PATH`, the app reads PostgreSQL.
-A new database starts empty; Git does not include the local database, backups,
-credentials or external restaurant release. Obtain the release separately and
-import its accepted base catalog with:
+A new database starts empty. Import the shared **470 restaurants / 2,097 branch
+menus** using [the bundled seed instructions](database/seed/README.md); no external
+release is needed for this snapshot. Credentials, backups and raw source archives
+remain local. For a separate evidence release, import its accepted base catalog with:
 
 ```sh
 python database/manage.py import --release /path/to/next-release
@@ -75,7 +76,9 @@ The web server uses only the Python standard library. The older
 
 Manage Restaurant edits names, coordinates, area assignments and branch menus.
 Unknown prices may be left blank. Deletion hides the restaurant while retaining
-its data and edit history. Existing installations should run
+its data and edit history. Use **Restore data** in Manage Restaurant to restore
+a restaurant deleted through this editor, including its saved menus.
+Existing installations should run
 `python database/manage.py start` once to install the management schema.
 Management is unavailable when using a file/demo catalog.
 

@@ -13,7 +13,7 @@ import re
 
 from manage import backup, distance, literal, sql
 
-CUISINES = {'thai', 'japanese', 'chinese', 'korean', 'western', 'other'}
+CUISINES = {'thai', 'japanese', 'chinese', 'korean', 'western', 'italian', 'other'}
 DISH_TYPES = {'rice', 'noodles', 'soup', 'curry', 'sushi', 'shabu', 'bbq',
               'seafood', 'salad', 'fast food', 'snacks', 'bakery', 'dessert', 'drinks', 'other'}
 

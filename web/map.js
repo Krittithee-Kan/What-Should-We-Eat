@@ -7,6 +7,11 @@ const state = {map: null, ready: false, data: null, rows: [], geojson: emptyGeo(
   cuisines: new Set(), dishTypes: new Set(), areas: new Set(), dishCount: 0, filterValid: false, spinning: false, rotation: 0, spinVersion: 0, spinTimer: null, meal: null,
   controllers: {}, generation: 0, selectionVersion: 0, threeD: true, theme: 'light'};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const headerObserver = new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--header-height', `${document.querySelector('.header').getBoundingClientRect().height}px`);
+  state.map?.resize();
+});
+headerObserver.observe(document.querySelector('.header'));
 const categories = {'cafe':'CF', 'coffee shop':'CF', 'coffee_shop':'CF', 'bubble_tea':'BT', 'bakery':'BK', 'dessert':'DS', 'desserts':'DS',
   'noodles':'ND', 'thai':'TH', 'japanese':'JP', 'korean':'KR', 'chinese':'CN', 'western':'WE',
   'fast food':'FF', 'fast_food':'FF', 'buffet':'BF', 'street food':'ST', 'university canteen':'CT', 'food court':'CT'};
@@ -353,7 +358,7 @@ $('buildings').onclick=()=>{state.threeD=!state.threeD;$('buildings').textConten
 $('sheet-expand').onclick=toggleSheet;let touchY=null;$('sheet-grip').addEventListener('touchstart',event=>touchY=event.touches[0].clientY,{passive:true});$('sheet-grip').addEventListener('touchend',event=>{if(touchY!==null && Math.abs(event.changedTouches[0].clientY-touchY)>40){const collapsed=event.changedTouches[0].clientY>touchY;$('detail').classList.toggle('collapsed',collapsed);$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}touchY=null;},{passive:true});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('group-panel').hidden=true;clearSelection();}});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
-window.addEventListener('pagehide',()=>{Object.keys(state.controllers).forEach(cancel);clearTimeout(debounce);clearTimeout(state.spinTimer);state.locationVersion++;state.marker?.remove();state.map?.remove();});
+window.addEventListener('pagehide',()=>{headerObserver.disconnect();Object.keys(state.controllers).forEach(cancel);clearTimeout(debounce);clearTimeout(state.spinTimer);state.locationVersion++;state.marker?.remove();state.map?.remove();});
 function renderCatalogTotals() {
     const number = new Intl.NumberFormat('en-US');
     const restaurantTotal = element('span', null, 'catalog-stat');

@@ -1,0 +1,33 @@
+{
+  "area_counts": {
+    "campus": 23,
+    "canteens": 32,
+    "central_salaya": 56,
+    "entrances": 21,
+    "fourth_one": 45,
+    "market_station": 20,
+    "other": 244,
+    "tang_sin": 29
+  },
+  "branch_menu_items": 2097,
+  "captured_at": "2026-12-02T15:14:36.585644+00:00",
+  "files": {
+    "catalog.sql": "fff213583d8480f307bc226210f8184971d1bd7c2c8311835b5217ab9027f279"
+  },
+  "restaurants": 470,
+  "separate_brand_menu_rows": 125,
+  "table_counts": {
+    "audit.menu_evidence": 2097,
+    "audit.restaurant_evidence": 470,
+    "audit.sources": 685,
+    "public.cuisines": 7,
+    "public.dish_types": 15,
+    "public.menu_items": 2097,
+    "public.parent_locations": 13,
+    "public.restaurant_area_assignments": 470,
+    "public.restaurants": 470,
+    "public.zip_menu_catalog": 125,
+    "public.zip_restaurants": 5
+  },
+  "unknown_branch_prices": 692
+}
