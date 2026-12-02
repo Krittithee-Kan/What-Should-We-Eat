@@ -229,3 +229,7 @@ Reduce Settings dropdown action text from 14px to 13px, including an explicit ma
 Add a guest-accessible Use my location action beneath the existing Settings switches. Reuse the map's geolocation handler, close the panel with focus returned to its trigger, and show pending/error feedback. Explain browser permission recovery when denied. Preserve area navigation, account links and Logout order. Verify success, denial, retry, stale callbacks, mobile layout and pytest before pushing. Sync the latest main first and apply its report schema after backup so the running app matches the pulled code.
 
 Scope addition: use the existing transparent Spinny default PNG as the browser favicon on the map, login and My reviews pages, as requested. Preserve the header logo and original icon files. Verify icon URLs, dimensions and served image content without generating a replacement mascot.
+
+### Move restaurant management into Settings — 2026-12-03
+
+Move the existing Manage Restaurant trigger beneath Use my location in Settings, retaining its ID and existing dialog logic. Close Settings and return focus to its gear before opening the modal, so modal dismissal restores focus to a visible control. Keep Logout last. Check desktop/mobile guest and signed-in layouts, keyboard/modal dismissal, existing actions and pytest; then push.

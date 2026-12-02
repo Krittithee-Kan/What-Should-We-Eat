@@ -16,6 +16,7 @@
 
   settingsButton.addEventListener("click", () => setSettingsOpen(settingsPanel.hidden));
   document.getElementById("settings-location").addEventListener("click", () => setSettingsOpen(false, true));
+  document.getElementById("manage-open").addEventListener("click", () => setSettingsOpen(false, true), { capture: true });
   settingsButton.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
