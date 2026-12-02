@@ -1,4 +1,5 @@
 // Presentation only. Python validates input; PostgreSQL owns catalog persistence.
+import { locationPicker } from './location-picker.js?v=1';
 const $ = id => document.getElementById(id);
 const state = { choices: null, editing: null, busy: false, listVersion: 0, searchTimer: null, loadVersion: 0, showDeleted: false };
 const node = (tag, text, className) => {
@@ -18,6 +19,8 @@ async function request(path, payload) {
   if(!response.ok){const error = new Error(body.error || body.errors?.[0] || 'Request failed.');error.errors=body.errors;throw error;}
   return body;
 }
+const pin = locationPicker({container:$('pin-map'),latitude:$('edit-latitude'),longitude:$('edit-longitude'),
+  status:$('pin-status'),gpsButton:$('pin-gps'),manual:$('pin-manual'),isBusy:()=>state.busy});
 function notice(text) { $('manage-notice').textContent=text; $('manage-notice').hidden=!text; }
 function errors(messages=[]) {
   $('form-errors').replaceChildren(...messages.map(text=>node('li',text)));
@@ -68,6 +71,7 @@ function fillForm(restaurant=null) {
   $('restaurant-form-heading').textContent=restaurant?'Edit restaurant':'Add a restaurant';
   $('save-restaurant').textContent=restaurant?'Save changes':'Save restaurant';
   $('cancel-edit').hidden=!restaurant;errors();
+  pin.showFromInputs();
 }
 function readForm() {
   return {

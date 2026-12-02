@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" sizes="180x180">
 <link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=12">
 <script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=18"></script>
-<link rel="stylesheet" href="/manage.css?v=3">
-<script type="module" src="/manage.js?v=4"></script>
+<link rel="stylesheet" href="/manage.css?v=4">
+<script type="module" src="/manage.js?v=5"></script>
 <link rel="stylesheet" href="/account.css?v=5">
 <script defer src="/account.js?v=2"></script>
 <link rel="stylesheet" href="/reviews.css?v=2">
@@ -101,11 +101,21 @@
         <div class="restaurant-fields">
           <label class="field"><span>Branch name (optional)</span><input id="edit-branch" type="text" maxlength="500"></label>
           <label class="field"><span>Parent location (optional)</span><select id="edit-parent"></select></label>
-          <label class="field"><span>Latitude</span><input id="edit-latitude" type="number" step="any" placeholder="13.79…" required></label>
-          <label class="field"><span>Longitude</span><input id="edit-longitude" type="number" step="any" placeholder="100.32…" required></label>
+          <div class="field location-picker">
+            <span>Location</span>
+            <p class="pin-help">Click the map where the restaurant is. Drag the pin to move it. The dashed circle is the 10 km limit.</p>
+            <div class="pin-map" id="pin-map" aria-label="Map for choosing the restaurant location"></div>
+            <div class="pin-tools"><p class="pin-status" id="pin-status" role="status"></p><button type="button" id="pin-gps">Use my location</button></div>
+            <details class="pin-manual" id="pin-manual"><summary>Type coordinates instead</summary>
+              <div class="restaurant-fields">
+                <label class="field"><span>Latitude</span><input id="edit-latitude" type="number" step="any" placeholder="13.79…" required></label>
+                <label class="field"><span>Longitude</span><input id="edit-longitude" type="number" step="any" placeholder="100.32…" required></label>
+              </div>
+            </details>
+          </div>
           <label class="field restaurant-area"><span>Area</span><select id="edit-area"></select></label>
         </div>
-        <p class="manage-help">Use the restaurant's map coordinates, within 10 km of Mahidol Salaya. Leave unknown menu prices blank.</p>
+        <p class="manage-help">Leave unknown menu prices blank.</p>
         <h3>Branch menu</h3>
         <div class="dish-rows" id="dish-rows"></div>
         <ul class="form-errors" id="form-errors" role="alert" hidden></ul>
