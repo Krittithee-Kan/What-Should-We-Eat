@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const emptyGeo = () => ({type: 'FeatureCollection', features: []});
 const state = {map: null, ready: false, data: null, rows: [], geojson: emptyGeo(), selected: null,
-  origin: null, marker: null, filtersActive: false, locationVersion: 0,
+  origin: null, marker: null, filtersActive: false, locationVersion: 0, areaLabelsVisible: true,
   cuisines: new Set(), dishTypes: new Set(), areas: new Set(), dishCount: 0, filterValid: false, spinning: false, rotation: 0, spinVersion: 0, spinTimer: null, meal: null,
   controllers: {}, generation: 0, selectionVersion: 0, threeD: true, theme: 'light'};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -159,6 +159,7 @@ function initMap() {
   try {
     state.map = new maplibregl.Map({container:'map',style:styleURL(),center:[state.data.center.longitude,state.data.center.latitude],zoom:14.5,pitch:55,bearing:-18,maxPitch:70,attributionControl:true});
     const map = state.map;
+    installAreaLabels(map);
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-right');
     map.addControl(new maplibregl.FullscreenControl({container:$('map-area')}), 'top-right');
     map.addControl(new maplibregl.ScaleControl({unit:'metric'}), 'bottom-left');
@@ -178,6 +179,36 @@ function initMap() {
   } catch(error) { message('The map could not start. Restaurant browsing and Google Maps navigation are available.'); }
 }
 function styleURL() {return `https://tiles.openfreemap.org/styles/${state.theme === 'dark' ? 'dark' : 'liberty'}`;}
+function installAreaLabels(map) {
+  const labels = [];
+  for(const area of state.data.area_views || [])for(const label of area.labels){
+    const el = element('span', label.text, 'area-map-label');
+    el.dataset.area = area.value; el.setAttribute('aria-hidden','true');
+    new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-22]}).setLngLat(label.point).addTo(map);
+    labels.push(el);
+  }
+  const update = () => labels.forEach(el => el.hidden = !state.areaLabelsVisible || map.getZoom() < (el.dataset.area==='canteens'?14:12));
+  map.on('zoom',update);update();
+  $('toggle-area-labels').onclick=()=>{
+    state.areaLabelsVisible=!state.areaLabelsVisible;
+    $('toggle-area-labels').textContent=state.areaLabelsVisible?'Hide labels':'Show labels';
+    $('toggle-area-labels').setAttribute('aria-pressed',String(state.areaLabelsVisible));
+    update();
+  };
+}
+function goToArea() {
+  const value=$('location').value;
+  if(!value)return;
+  if(value==='my-location'){locate();$('location').value='';return;}
+  const area=state.data?.area_views?.find(area=>area.value===value);
+  if(!area || !state.map){message('The map is unavailable. You can still browse restaurants.');return;}
+  // A late GPS result must not move the camera away from the selected area.
+  state.locationVersion++;$('location').setAttribute('aria-busy','false');
+  message('');
+  state.map.fitBounds(area.bounds,{padding:{top:100,bottom:65,left:35,right:55},
+    maxZoom:16.5,pitch:state.threeD?55:0,bearing:0,duration:reducedMotion?0:850});
+  if(innerWidth<=700)$('map-area').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});
+}
 function showGroup(ids) {
   $('group-list').replaceChildren(); ids.forEach(id => {const row = state.rows.find(r => r.id===id); if(row) $('group-list').append(card(row));});
   $('group-panel').hidden = false;
@@ -234,20 +265,7 @@ async function spinDish(surprise=false) {
     state.rotation+=((360-center-state.rotation%360)%360+360)%360+1440;
     $('wheel').style.transition=reducedMotion?'none':'transform 1.8s cubic-bezier(.16,.78,.18,1)';
     $('wheel').style.transform=`rotate(${state.rotation}deg)`;
-    state.spinTimer=setTimeoutfunction renderCatalogTotals() {
-    const number = new Intl.NumberFormat('en-US');
-    const restaurantTotal = element('span', null, 'catalog-stat');
-    restaurantTotal.append(element('strong', number.format(state.data.count)), document.createTextNode(' restaurants'));
-    const menuTotal = element('span', null, 'catalog-stat');
-    menuTotal.append(element('strong', number.format(state.data.menu_count)), document.createTextNode(' menu items'));
-    $('catalog-stats').replaceChildren(restaurantTotal, menuTotal);
-}
-window.addEventListener('restaurant-catalog-updated',async()=>{
-  invalidate();
-  try {state.data=await api('/api/map/bootstrap',undefined,'bootstrap');renderCatalogTotals();await refresh();}
-  catch(error){if(error.name!=='AbortError')message('Restaurant saved, but the map could not refresh. Reload to see the latest catalog.');}
-});
-(async()=>{
+    state.spinTimer=setTimeout(async()=>{
       if(generation!==state.generation || version!==state.spinVersion)return;
       state.spinTimer=null;state.spinning=false;
       await select(result.restaurant.id,result.restaurant,{...result.selected,surprise});
@@ -283,14 +301,14 @@ function drawAccuracy() {
 function locate() {
   if(!navigator.geolocation){message('Your location is unavailable in this browser. You can still browse and open Google Maps.');return;}
   const version=++state.locationVersion;
-  $('location').setAttribute('aria-busy','true');message('Allow location in your browser prompt, or click Use my location to try again.');
+  $('location').setAttribute('aria-busy','true');message('Allow location in your browser prompt, or select My location in the area menu to try again.');
   navigator.geolocation.getCurrentPosition(position=>{
     if(version!==state.locationVersion)return;
     $('location').setAttribute('aria-busy','false');message('');
     setLocation({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});
   },error=>{
     if(version!==state.locationVersion)return;
-    $('location').setAttribute('aria-busy','false');message(error.code===1?'Location permission denied. Allow location in your browser settings, then click Use my location. You can still spin.':'Could not find your location. Try Use my location again.');
+    $('location').setAttribute('aria-busy','false');message(error.code===1?'Location permission denied. Allow location in your browser settings, then select My location in the area menu. You can still spin.':'Could not find your location. Try My location in the area menu again.');
   },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
 function toggleSheet(){const collapsed=$('detail').classList.toggle('collapsed');$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}
@@ -299,16 +317,30 @@ $('filters').addEventListener('submit',event=>event.preventDefault());
 $('filters').addEventListener('input',()=>{invalidate();clearTimeout(debounce);debounce=setTimeout(refresh,250);});
 $('filters').addEventListener('reset',()=>{clearTimeout(debounce);state.cuisines.clear();state.dishTypes.clear();state.areas.clear();createChips(state.data.cuisine_choices,state.cuisines,'cuisine-chips');createChips(state.data.dish_type_choices,state.dishTypes,'category-chips');createChips(state.data.area_choices,state.areas,'area-chips');setTimeout(refresh,0);});
 $('random').onclick=()=>spinDish(false);$('surprise').onclick=()=>spinDish(true);$('close-detail').onclick=clearSelection;$('close-group').onclick=()=>$('group-panel').hidden=true;
-$('location').onclick=locate;$('reset-view').onclick=()=>state.map?.easeTo({center:[(state.origin||state.data.center).longitude,(state.origin||state.data.center).latitude],zoom:state.origin?15:14.5,pitch:state.threeD?55:0,bearing:-18,padding:{top:0,bottom:0,left:0,right:0},duration:reducedMotion?0:700});
+$('location').onchange=goToArea;$('reset-view').onclick=()=>{ $('location').value='';state.map?.easeTo({center:[(state.origin||state.data.center).longitude,(state.origin||state.data.center).latitude],zoom:state.origin?15:14.5,pitch:state.threeD?55:0,bearing:-18,padding:{top:0,bottom:0,left:0,right:0},duration:reducedMotion?0:700});};
 $('buildings').onclick=()=>{state.threeD=!state.threeD;$('buildings').textContent=state.threeD?'3D on':'3D off';$('buildings').setAttribute('aria-pressed',String(state.threeD));if(state.ready && state.map.getLayer('buildings-3d'))state.map.setLayoutProperty('buildings-3d','visibility',state.threeD?'visible':'none');state.map?.easeTo({pitch:state.threeD?55:0,duration:reducedMotion?0:500});};
 $('sheet-expand').onclick=toggleSheet;let touchY=null;$('sheet-grip').addEventListener('touchstart',event=>touchY=event.touches[0].clientY,{passive:true});$('sheet-grip').addEventListener('touchend',event=>{if(touchY!==null && Math.abs(event.changedTouches[0].clientY-touchY)>40){const collapsed=event.changedTouches[0].clientY>touchY;$('detail').classList.toggle('collapsed',collapsed);$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}touchY=null;},{passive:true});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('group-panel').hidden=true;clearSelection();}});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 window.addEventListener('pagehide',()=>{Object.keys(state.controllers).forEach(cancel);clearTimeout(debounce);clearTimeout(state.spinTimer);state.locationVersion++;state.marker?.remove();state.map?.remove();});
+function renderCatalogTotals() {
+    const number = new Intl.NumberFormat('en-US');
+    const restaurantTotal = element('span', null, 'catalog-stat');
+    restaurantTotal.append(element('strong', number.format(state.data.count)), document.createTextNode(' restaurants'));
+    const menuTotal = element('span', null, 'catalog-stat');
+    menuTotal.append(element('strong', number.format(state.data.menu_count)), document.createTextNode(' menu items'));
+    $('catalog-stats').replaceChildren(restaurantTotal, menuTotal);
+}
+window.addEventListener('restaurant-catalog-updated',async()=>{
+  invalidate();
+  try {state.data=await api('/api/map/bootstrap',undefined,'bootstrap');renderCatalogTotals();await refresh();}
+  catch(error){if(error.name!=='AbortError')message('Restaurant saved, but the map could not refresh. Reload to see the latest catalog.');}
+});
 (async()=>{
   $('random').disabled=true;$('surprise').disabled=true;for(let i=0;i<3;i++)$('restaurant-list').append(element('div',null,'skeleton'));
   try {state.data=await api('/api/map/bootstrap',undefined,'bootstrap');
     renderCatalogTotals();
+    for(const area of state.data.area_views || []){const option=element('option',area.label);option.value=area.value;$('location').append(option);}
     createChips(state.data.cuisine_choices,state.cuisines,'cuisine-chips');createChips(state.data.dish_type_choices,state.dishTypes,'category-chips');
     createChips(state.data.area_choices,state.areas,'area-chips');
     initMap();await refresh();locate();

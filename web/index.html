@@ -50,7 +50,7 @@
 </aside>
 <section class="map-area" id="map-area" aria-label="Restaurant map">
 <div id="map" aria-label="Interactive map of Salaya"></div>
-<div class="map-tools"><button id="location">Use my location</button><button id="reset-view" aria-label="Reset map to your location, or campus if location is unavailable">Reset view</button><button id="buildings" aria-pressed="true">3D on</button></div>
+<div class="map-tools"><select id="location" class="area-jump" aria-label="Go to area"><option value="">Go to area</option><option value="my-location">My location</option></select><button id="reset-view" aria-label="Reset map to your location, or campus if location is unavailable">Reset view</button><button id="buildings" aria-pressed="true">3D on</button><button id="toggle-area-labels" aria-pressed="true" aria-label="Show area labels">Hide labels</button></div>
 <div id="map-notice" role="status" class="map-notice" hidden></div>
 <div class="map-bottom"><span id="origin-label">Use my location to show where you are</span></div>
 <aside id="detail" class="detail" hidden aria-label="Selected restaurant">

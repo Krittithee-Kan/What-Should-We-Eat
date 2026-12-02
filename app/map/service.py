@@ -91,9 +91,11 @@ class MapService:
             self.catalog = Catalog(rows=postgres_catalog.load_rows())
 
     def bootstrap(self):
+        from .areas import map_views
         rows = self.catalog.rows.values()
         return {'center': {'latitude': CENTER[0], 'longitude': CENTER[1]}, 'radius_km': RADIUS_KM,
                 'area_choices': [{'value': key, 'label': label} for key, label in AREA_CHOICES],
+                'area_views': map_views(),
                 'count': len(self.catalog.rows), 'rejected_count': len(self.catalog.rejected),
                 'menu_count': sum(len(r['menu_items']) for r in rows),
                 'demo': any(r['is_demo'] for r in rows),
