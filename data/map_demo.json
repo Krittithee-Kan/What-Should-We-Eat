@@ -1,0 +1,1241 @@
+{
+  "schema_version": 1,
+  "description": "Small collection-agent map-ready snapshot. Menus only on explicitly fictional Demo stalls. Unknown business status is preserved.",
+  "restaurants": [
+    {
+      "restaurant_id": "osm-node-11264130370",
+      "name_th": null,
+      "name_en": "Hua Seng Hong",
+      "display_name": "Hua Seng Hong",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "restaurant"
+      ],
+      "cuisine_types": [
+        "chinese"
+      ],
+      "latitude": 13.7997248,
+      "longitude": 100.327521,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": false,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.8576479803013547,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": "https://huasenghong.co.th/",
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-23063fa64e860a2962f2"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-23063fa64e860a2962f2"
+        ],
+        "name_th": [
+          "src-23063fa64e860a2962f2"
+        ],
+        "name_en": [
+          "src-23063fa64e860a2962f2"
+        ],
+        "latitude": [
+          "src-23063fa64e860a2962f2"
+        ],
+        "longitude": [
+          "src-23063fa64e860a2962f2"
+        ],
+        "opening_hours_raw": [
+          "src-23063fa64e860a2962f2"
+        ],
+        "phone_number": [
+          "src-23063fa64e860a2962f2"
+        ],
+        "official_website": [
+          "src-23063fa64e860a2962f2"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-11264130370",
+      "source_updated_at": "2024-03-14T16:39:44Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7997248,100.327521",
+      "original_display_name": "ฮั่วเซ่งฮง",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name:en",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/11264130370"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-11804007269",
+      "name_th": null,
+      "name_en": "Fresh Me",
+      "display_name": "Fresh Me",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "cafe"
+      ],
+      "cuisine_types": [
+        "bubble_tea",
+        "tea"
+      ],
+      "latitude": 13.7904356,
+      "longitude": 100.3218763,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": true,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.4380891444136289,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": "Mo-Sa 09:00-18:00",
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-f7c1cc71e56b70fb8e78"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-f7c1cc71e56b70fb8e78"
+        ],
+        "name_th": [
+          "src-f7c1cc71e56b70fb8e78"
+        ],
+        "name_en": [
+          "src-f7c1cc71e56b70fb8e78"
+        ],
+        "latitude": [
+          "src-f7c1cc71e56b70fb8e78"
+        ],
+        "longitude": [
+          "src-f7c1cc71e56b70fb8e78"
+        ],
+        "opening_hours_raw": [
+          "src-f7c1cc71e56b70fb8e78"
+        ],
+        "phone_number": [
+          "src-f7c1cc71e56b70fb8e78"
+        ],
+        "official_website": [
+          "src-f7c1cc71e56b70fb8e78"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-11804007269",
+      "source_updated_at": "2024-04-09T04:39:03Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7904356,100.3218763",
+      "original_display_name": "Fresh Me",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name:en",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/11804007269"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-11804007569",
+      "name_th": null,
+      "name_en": "Starbucks",
+      "display_name": "Starbucks",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "cafe"
+      ],
+      "cuisine_types": null,
+      "latitude": 13.7904461,
+      "longitude": 100.322141,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": true,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.43839264844329684,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-dd753d5c35715fd61c3e"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-dd753d5c35715fd61c3e"
+        ],
+        "name_th": [
+          "src-dd753d5c35715fd61c3e"
+        ],
+        "name_en": [
+          "src-dd753d5c35715fd61c3e"
+        ],
+        "latitude": [
+          "src-dd753d5c35715fd61c3e"
+        ],
+        "longitude": [
+          "src-dd753d5c35715fd61c3e"
+        ],
+        "opening_hours_raw": [
+          "src-dd753d5c35715fd61c3e"
+        ],
+        "phone_number": [
+          "src-dd753d5c35715fd61c3e"
+        ],
+        "official_website": [
+          "src-dd753d5c35715fd61c3e"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-11804007569",
+      "source_updated_at": "2025-10-01T05:58:26Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7904461,100.322141",
+      "original_display_name": "Starbucks",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/11804007569"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-1190670510",
+      "name_th": "ก๋วยเตี๋ยวแม่",
+      "name_en": "Guaytiaw Mae",
+      "display_name": "Guaytiaw Mae",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "restaurant"
+      ],
+      "cuisine_types": [
+        "thai"
+      ],
+      "latitude": 13.7905489,
+      "longitude": 100.3238507,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": true,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.47959636139986284,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-6855452ca96d8499beb4"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-6855452ca96d8499beb4"
+        ],
+        "name_th": [
+          "src-6855452ca96d8499beb4"
+        ],
+        "name_en": [
+          "src-6855452ca96d8499beb4"
+        ],
+        "latitude": [
+          "src-6855452ca96d8499beb4"
+        ],
+        "longitude": [
+          "src-6855452ca96d8499beb4"
+        ],
+        "opening_hours_raw": [
+          "src-6855452ca96d8499beb4"
+        ],
+        "phone_number": [
+          "src-6855452ca96d8499beb4"
+        ],
+        "official_website": [
+          "src-6855452ca96d8499beb4"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-1190670510",
+      "source_updated_at": "2011-03-07T08:04:06Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7905489,100.3238507",
+      "original_display_name": "ก๋วยเตี๋ยวแม่",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name:en",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/1190670510"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-12443992433",
+      "name_th": "คาเฟ่ อเมซอน",
+      "name_en": "Café Amazon",
+      "display_name": "Café Amazon",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "cafe"
+      ],
+      "cuisine_types": [
+        "coffee_shop"
+      ],
+      "latitude": 13.8016416,
+      "longitude": 100.3264887,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": false,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.9535575807299097,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-fecae168833320486d1c"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-fecae168833320486d1c"
+        ],
+        "name_th": [
+          "src-fecae168833320486d1c"
+        ],
+        "name_en": [
+          "src-fecae168833320486d1c"
+        ],
+        "latitude": [
+          "src-fecae168833320486d1c"
+        ],
+        "longitude": [
+          "src-fecae168833320486d1c"
+        ],
+        "opening_hours_raw": [
+          "src-fecae168833320486d1c"
+        ],
+        "phone_number": [
+          "src-fecae168833320486d1c"
+        ],
+        "official_website": [
+          "src-fecae168833320486d1c"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-12443992433",
+      "source_updated_at": "2024-12-23T11:26:47Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.8016416,100.3264887",
+      "original_display_name": "คาเฟ่ อเมซอน",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name:en",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/12443992433"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-1849483243",
+      "name_th": null,
+      "name_en": "Much Mellow",
+      "display_name": "Much Mellow",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "cafe"
+      ],
+      "cuisine_types": [
+        "coffee_shop"
+      ],
+      "latitude": 13.8016687,
+      "longitude": 100.3128605,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": false,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 1.260840374565828,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-ed9603fba803f333ab4f"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-ed9603fba803f333ab4f"
+        ],
+        "name_th": [
+          "src-ed9603fba803f333ab4f"
+        ],
+        "name_en": [
+          "src-ed9603fba803f333ab4f"
+        ],
+        "latitude": [
+          "src-ed9603fba803f333ab4f"
+        ],
+        "longitude": [
+          "src-ed9603fba803f333ab4f"
+        ],
+        "opening_hours_raw": [
+          "src-ed9603fba803f333ab4f"
+        ],
+        "phone_number": [
+          "src-ed9603fba803f333ab4f"
+        ],
+        "official_website": [
+          "src-ed9603fba803f333ab4f"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-1849483243",
+      "source_updated_at": "2012-08-03T07:00:25Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.8016687,100.3128605",
+      "original_display_name": "Much Mellow",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/1849483243"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-1851297546",
+      "name_th": null,
+      "name_en": "Mommy Ramen",
+      "display_name": "Mommy Ramen",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "restaurant"
+      ],
+      "cuisine_types": null,
+      "latitude": 13.8014555,
+      "longitude": 100.3171073,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": false,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.9363332373064311,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-058503bfc494913772f5"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-058503bfc494913772f5"
+        ],
+        "name_th": [
+          "src-058503bfc494913772f5"
+        ],
+        "name_en": [
+          "src-058503bfc494913772f5"
+        ],
+        "latitude": [
+          "src-058503bfc494913772f5"
+        ],
+        "longitude": [
+          "src-058503bfc494913772f5"
+        ],
+        "opening_hours_raw": [
+          "src-058503bfc494913772f5"
+        ],
+        "phone_number": [
+          "src-058503bfc494913772f5"
+        ],
+        "official_website": [
+          "src-058503bfc494913772f5"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-1851297546",
+      "source_updated_at": "2012-08-04T10:08:44Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.8014555,100.3171073",
+      "original_display_name": "Mommy Ramen",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/1851297546"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-6315288799",
+      "name_th": null,
+      "name_en": "Shabu Nuerhorn",
+      "display_name": "Shabu Nuerhorn",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "restaurant"
+      ],
+      "cuisine_types": null,
+      "latitude": 13.7941237,
+      "longitude": 100.3276668,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": false,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.6341468415657063,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-11b5343039ddd664ee24"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:16.264065+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-11b5343039ddd664ee24"
+        ],
+        "name_th": [
+          "src-11b5343039ddd664ee24"
+        ],
+        "name_en": [
+          "src-11b5343039ddd664ee24"
+        ],
+        "latitude": [
+          "src-11b5343039ddd664ee24"
+        ],
+        "longitude": [
+          "src-11b5343039ddd664ee24"
+        ],
+        "opening_hours_raw": [
+          "src-11b5343039ddd664ee24"
+        ],
+        "phone_number": [
+          "src-11b5343039ddd664ee24"
+        ],
+        "official_website": [
+          "src-11b5343039ddd664ee24"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-6315288799",
+      "source_updated_at": "2019-03-04T02:45:28Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7941237,100.3276668",
+      "original_display_name": "Shabu Nuerhorn",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name:en",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/6315288799"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-6315289022",
+      "name_th": null,
+      "name_en": "Brew & Bev",
+      "display_name": "Brew & Bev",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "cafe"
+      ],
+      "cuisine_types": null,
+      "latitude": 13.7923348,
+      "longitude": 100.3257346,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": true,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.4816372414488791,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-abbdd688f16f6161617c"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:17.063812+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-abbdd688f16f6161617c"
+        ],
+        "name_th": [
+          "src-abbdd688f16f6161617c"
+        ],
+        "name_en": [
+          "src-abbdd688f16f6161617c"
+        ],
+        "latitude": [
+          "src-abbdd688f16f6161617c"
+        ],
+        "longitude": [
+          "src-abbdd688f16f6161617c"
+        ],
+        "opening_hours_raw": [
+          "src-abbdd688f16f6161617c"
+        ],
+        "phone_number": [
+          "src-abbdd688f16f6161617c"
+        ],
+        "official_website": [
+          "src-abbdd688f16f6161617c"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-6315289022",
+      "source_updated_at": "2024-10-03T09:45:16Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7923348,100.3257346",
+      "original_display_name": "Brew & Bev",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name:en",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/6315289022"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "osm-node-6315289023",
+      "name_th": null,
+      "name_en": "Cabin",
+      "display_name": "Cabin",
+      "alternative_names": null,
+      "branch_name": null,
+      "chain_name": null,
+      "restaurant_categories": [
+        "cafe"
+      ],
+      "cuisine_types": null,
+      "latitude": 13.7912893,
+      "longitude": 100.3249055,
+      "full_address": null,
+      "area_name": null,
+      "inside_university": true,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": null,
+      "distance_from_university_km": 0.47975476905377284,
+      "location_accuracy": "approximate_osm_poi",
+      "location_verification_status": "osm_coordinate_record_checked",
+      "opening_hours_raw": null,
+      "opening_hours_structured": null,
+      "timezone": "Asia/Bangkok",
+      "business_status": "unknown",
+      "open_now": "unknown",
+      "vegetarian_status": null,
+      "halal_status": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "menu_url": null,
+      "verification_status": "osm_identity_and_coordinate_record_checked",
+      "source_ids": [
+        "src-9d9fcb5eed83bf67edf5"
+      ],
+      "collected_at": "2026-12-02T10:02:37.527803+00:00",
+      "last_verified_at": "2026-12-02T09:46:17.063812+00:00",
+      "notes": "OSM identity, food amenity and coordinate record checked. Approximate mapped location, not a surveyed entrance. Current operation and hours were not independently confirmed; open_now remains unknown.",
+      "release_set": "map",
+      "review_reasons": [],
+      "identity_verification_status": "named_osm_food_feature_checked",
+      "menu_status": "no_release_eligible_menu",
+      "field_provenance": {
+        "display_name": [
+          "src-9d9fcb5eed83bf67edf5"
+        ],
+        "name_th": [
+          "src-9d9fcb5eed83bf67edf5"
+        ],
+        "name_en": [
+          "src-9d9fcb5eed83bf67edf5"
+        ],
+        "latitude": [
+          "src-9d9fcb5eed83bf67edf5"
+        ],
+        "longitude": [
+          "src-9d9fcb5eed83bf67edf5"
+        ],
+        "opening_hours_raw": [
+          "src-9d9fcb5eed83bf67edf5"
+        ],
+        "phone_number": [
+          "src-9d9fcb5eed83bf67edf5"
+        ],
+        "official_website": [
+          "src-9d9fcb5eed83bf67edf5"
+        ]
+      },
+      "original_verification_status": null,
+      "source_dataset": "openstreetmap_recheck",
+      "source_restaurant_id": "osm-node-6315289023",
+      "source_updated_at": "2024-08-01T06:57:49Z",
+      "classification_method": "source_categories_preserved",
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7912893,100.3249055",
+      "original_display_name": "Cabin",
+      "original_full_address": null,
+      "display_name_language": "en",
+      "display_name_source_field": "name:en",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/6315289023"
+      ],
+      "menu_items": []
+    },
+    {
+      "restaurant_id": "demo-canteen-stall-1",
+      "name_th": null,
+      "name_en": "Demo canteen stall 1",
+      "alternative_names": null,
+      "description": null,
+      "restaurant_category": [
+        "university canteen"
+      ],
+      "cuisine_types": null,
+      "branch_name": null,
+      "chain_name": null,
+      "latitude": 13.7931985,
+      "longitude": 100.3215941,
+      "full_address": null,
+      "soi": null,
+      "road": null,
+      "subdistrict": null,
+      "district": null,
+      "province": null,
+      "postal_code": null,
+      "area_name": "Mahidol campus",
+      "campus_zone": null,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": "osm-node-3647259491",
+      "distance_from_university_km": 0.13267,
+      "location_accuracy": "approximate_parent_location",
+      "location_verification_status": "demo_at_mapped_parent",
+      "opening_hours": null,
+      "opening_days": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "instagram_url": null,
+      "menu_url": null,
+      "business_status": null,
+      "minimum_price_thb": null,
+      "maximum_price_thb": null,
+      "dine_in_available": null,
+      "takeaway_available": null,
+      "delivery_available": null,
+      "vegetarian_available": null,
+      "halal_status": null,
+      "parking_available": null,
+      "air_conditioned": null,
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7931985,100.3215941",
+      "openstreetmap_url": "https://www.openstreetmap.org/node/3647259491",
+      "osm_id": 3647259491,
+      "osm_element_type": "node",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/3647259491"
+      ],
+      "source_type": [
+        "openstreetmap"
+      ],
+      "collected_at": "2026-12-02T08:12:36.808770+00:00",
+      "last_verified_at": null,
+      "verification_status": "source_listed_unverified",
+      "confidence_score": 0.45,
+      "notes": "Fictional stall illustrating shared parent coordinates. Not a verified business.",
+      "name_original": null,
+      "location_id": "loc-osm-node-3647259491",
+      "inside_university": true,
+      "individual_university_food_stall": false,
+      "overture_id": null,
+      "source_confidence": null,
+      "source_updated_at": "2015-07-12T11:53:58Z",
+      "source_categories": [
+        "food_court"
+      ],
+      "data_licenses": [
+        "ODbL-1.0"
+      ],
+      "field_provenance": {
+        "restaurant_id": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "alternative_names": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "restaurant_category": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "cuisine_types": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "latitude": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "longitude": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "area_name": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "distance_from_university_km": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "location_accuracy": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "location_verification_status": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "google_maps_url": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "openstreetmap_url": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "osm_id": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "osm_element_type": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_urls": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_type": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "collected_at": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "verification_status": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "confidence_score": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "notes": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "inside_university": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "individual_university_food_stall": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_updated_at": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_categories": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "data_licenses": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "field_provenance": [
+          "src-851323c3d83f6f2695d5c5"
+        ]
+      },
+      "is_demo": true,
+      "menu_items": [
+        {
+          "menu_item_id": "demo-canteen-stall-1:demo-1",
+          "name_th": "ข้าวกะเพราไก่",
+          "price_thb": 40,
+          "cuisine": "thai",
+          "category": "rice",
+          "is_demo": true
+        },
+        {
+          "menu_item_id": "demo-canteen-stall-1:demo-2",
+          "name_th": "ก๋วยเตี๋ยวน้ำใส",
+          "price_thb": 50,
+          "cuisine": "thai",
+          "category": "noodles",
+          "is_demo": true
+        },
+        {
+          "menu_item_id": "demo-canteen-stall-1:demo-3",
+          "name_th": "ชาไทย",
+          "price_thb": 25,
+          "cuisine": "thai",
+          "category": "drinks",
+          "is_demo": true
+        }
+      ]
+    },
+    {
+      "restaurant_id": "demo-canteen-stall-2",
+      "name_th": null,
+      "name_en": "Demo canteen stall 2",
+      "alternative_names": null,
+      "description": null,
+      "restaurant_category": [
+        "university canteen"
+      ],
+      "cuisine_types": null,
+      "branch_name": null,
+      "chain_name": null,
+      "latitude": 13.7931985,
+      "longitude": 100.3215941,
+      "full_address": null,
+      "soi": null,
+      "road": null,
+      "subdistrict": null,
+      "district": null,
+      "province": null,
+      "postal_code": null,
+      "area_name": "Mahidol campus",
+      "campus_zone": null,
+      "building_name": null,
+      "floor": null,
+      "parent_location_id": "osm-node-3647259491",
+      "distance_from_university_km": 0.13267,
+      "location_accuracy": "approximate_parent_location",
+      "location_verification_status": "demo_at_mapped_parent",
+      "opening_hours": null,
+      "opening_days": null,
+      "phone_number": null,
+      "official_website": null,
+      "facebook_url": null,
+      "instagram_url": null,
+      "menu_url": null,
+      "business_status": null,
+      "minimum_price_thb": null,
+      "maximum_price_thb": null,
+      "dine_in_available": null,
+      "takeaway_available": null,
+      "delivery_available": null,
+      "vegetarian_available": null,
+      "halal_status": null,
+      "parking_available": null,
+      "air_conditioned": null,
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=13.7931985,100.3215941",
+      "openstreetmap_url": "https://www.openstreetmap.org/node/3647259491",
+      "osm_id": 3647259491,
+      "osm_element_type": "node",
+      "source_urls": [
+        "https://www.openstreetmap.org/node/3647259491"
+      ],
+      "source_type": [
+        "openstreetmap"
+      ],
+      "collected_at": "2026-12-02T08:12:36.808770+00:00",
+      "last_verified_at": null,
+      "verification_status": "source_listed_unverified",
+      "confidence_score": 0.45,
+      "notes": "Fictional stall illustrating shared parent coordinates. Not a verified business.",
+      "name_original": null,
+      "location_id": "loc-osm-node-3647259491",
+      "inside_university": true,
+      "individual_university_food_stall": false,
+      "overture_id": null,
+      "source_confidence": null,
+      "source_updated_at": "2015-07-12T11:53:58Z",
+      "source_categories": [
+        "food_court"
+      ],
+      "data_licenses": [
+        "ODbL-1.0"
+      ],
+      "field_provenance": {
+        "restaurant_id": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "alternative_names": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "restaurant_category": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "cuisine_types": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "latitude": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "longitude": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "area_name": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "distance_from_university_km": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "location_accuracy": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "location_verification_status": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "google_maps_url": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "openstreetmap_url": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "osm_id": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "osm_element_type": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_urls": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_type": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "collected_at": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "verification_status": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "confidence_score": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "notes": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "inside_university": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "individual_university_food_stall": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_updated_at": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "source_categories": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "data_licenses": [
+          "src-851323c3d83f6f2695d5c5"
+        ],
+        "field_provenance": [
+          "src-851323c3d83f6f2695d5c5"
+        ]
+      },
+      "is_demo": true,
+      "menu_items": [
+        {
+          "menu_item_id": "demo-canteen-stall-2:demo-1",
+          "name_th": "ข้าวหน้าไก่เทอริยากิ",
+          "price_thb": 85,
+          "cuisine": "japanese",
+          "category": "rice",
+          "is_demo": true
+        },
+        {
+          "menu_item_id": "demo-canteen-stall-2:demo-2",
+          "name_th": "ราเมนโชยุ",
+          "price_thb": 90,
+          "cuisine": "japanese",
+          "category": "noodles",
+          "is_demo": true
+        },
+        {
+          "menu_item_id": "demo-canteen-stall-2:demo-3",
+          "name_th": "พุดดิ้งนม",
+          "price_thb": 35,
+          "cuisine": "japanese",
+          "category": "dessert",
+          "is_demo": true
+        }
+      ]
+    }
+  ]
+}

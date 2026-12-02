@@ -3,7 +3,10 @@
 import json
 import os
 import random
+import sqlite3
 import threading
+from urllib.parse import urlsplit, parse_qs
+from app.map.service import service as map_service
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -87,6 +90,28 @@ class WebHandler(SimpleHTTPRequestHandler):
         return json.loads(self.rfile.read(content_length).decode("utf-8"))
 
     def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path == "/map.html":
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if url.path.startswith("/api/map/"):
+            try:
+                if url.path == "/api/map/bootstrap":
+                    response = map_service().bootstrap()
+                elif url.path == "/api/map/restaurant":
+                    response = map_service().detail(parse_qs(url.query).get("id", [None])[0])
+                else:
+                    self._send_json(404, {"error": "Not found"})
+                    return
+                self._send_json(200, response)
+            except (ValueError, TypeError, KeyError) as error:
+                self._send_json(400, {"error": str(error)})
+            except (OSError, sqlite3.Error):
+                self._send_json(503, {"error": "Restaurant data is temporarily unavailable. Please try again."})
+            return
         if self.path == "/api/bootstrap":
             self._send_json(
                 200,
@@ -101,7 +126,18 @@ class WebHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         try:
             payload = self._read_json()
-            if self.path == "/api/matches":
+            if self.path.startswith("/api/map/"):
+                actions = {"/api/map/matches": "matches", "/api/map/random": "pick",
+                           "/api/map/spin": "spin",
+                           "/api/map/surprise": "surprise"}
+                action = actions.get(self.path)
+                if action is None:
+                    self._send_json(404, {"error": "Not found"})
+                    return
+                if not isinstance(payload, dict):
+                    raise ValueError("Request must be a JSON object")
+                response = getattr(map_service(), action)(payload)
+            elif self.path == "/api/matches":
                 response = match_response(_restaurants(), payload)
             elif self.path == "/api/spin":
                 response = filtered_selection_response(
@@ -127,10 +163,13 @@ class WebHandler(SimpleHTTPRequestHandler):
             self._send_json(200, response)
         except PriceRangeError as error:
             self._send_json(400, {"error": str(error), "field": "price_range"})
-        except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
+        except (AttributeError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
             self._send_json(400, {"error": str(error)})
-        except OSError:
-            self._send_json(500, {"error": "The restaurant list could not be saved"})
+        except (OSError, sqlite3.Error):
+            if self.path.startswith("/api/map/"):
+                self._send_json(503, {"error": "Local map data is unavailable"})
+            else:
+                self._send_json(500, {"error": "The restaurant list could not be saved"})
 
 
 def run():
