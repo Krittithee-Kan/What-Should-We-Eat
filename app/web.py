@@ -31,6 +31,9 @@ from app.data import restaurant_admin
 from app.auth.accounts import AccountError, AccountService
 from app.auth.memory_users import MemoryUserRepository
 from app.auth.sessions import COOKIE_NAME, SESSION_SECONDS, SessionStore
+from app.auth.postgres_sessions import PostgresSessionStore
+from app.auth.postgres_attempts import PostgresAttempts
+from app.data import cloud_postgres
 from app.data import postgres_catalog
 from app.data.postgres_users import PostgresUserRepository
 from app.data.memory_reviews import MemoryReviewRepository
@@ -72,25 +75,29 @@ def _add_response(payload):
 
 _auth = {"accounts": None}
 _auth_lock = threading.Lock()
-_sessions = SessionStore()
+_sessions = PostgresSessionStore() if cloud_postgres.configured() or os.environ.get("VERCEL") else SessionStore()
 
 
 def _accounts():
     with _auth_lock:
         if _auth["accounts"] is None:
+            if os.environ.get("VERCEL") and not cloud_postgres.configured():
+                raise OSError("The hosted database is not configured.")
             repository = (PostgresUserRepository() if postgres_catalog.configured()
                           else MemoryUserRepository())
-            _auth["accounts"] = AccountService(repository)
+            _auth["accounts"] = AccountService(
+                repository, attempts=PostgresAttempts() if cloud_postgres.configured() else None)
         return _auth["accounts"]
 
 
 def _session_cookie(token):
     return (f"{COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; "
-            f"Max-Age={SESSION_SECONDS}")
+            f"Max-Age={SESSION_SECONDS}" + ("; Secure" if os.environ.get("VERCEL") else ""))
 
 
 def _expired_cookie():
-    return f"{COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+    return (f"{COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+            + ("; Secure" if os.environ.get("VERCEL") else ""))
 
 
 _reviews_state = {"service": None}
@@ -138,10 +145,21 @@ def _reports():
 
 
 def _me_response(token):
+    user = _sessions.get(token)
     return {
-        "user": _sessions.get(token),
+        "user": user,
         "accounts_saved": _accounts().repository.persistent,
+        "can_manage": _is_admin(user) if _hosted_database() else True,
     }
+
+
+def _hosted_database():
+    return cloud_postgres.configured() or bool(os.environ.get("VERCEL"))
+
+
+def _is_admin(user):
+    names = {name.strip().lower() for name in os.environ.get("ADMIN_USERNAMES", "").split(",") if name.strip()}
+    return bool(user and user.get("username") in names)
 
 
 def _delete_response(payload):
@@ -186,6 +204,20 @@ class WebHandler(SimpleHTTPRequestHandler):
             return None
         morsel = cookies.get(COOKIE_NAME)
         return morsel.value if morsel else None
+
+    def _can_manage(self):
+        if _hosted_database():
+            try:
+                return _is_admin(_sessions.get(self._session_token()))
+            except OSError:
+                return False
+        return urlsplit('http://' + self.headers.get('Host', '')).hostname in {'localhost', '127.0.0.1', '::1'}
+
+    def _same_origin(self):
+        scheme = 'https' if os.environ.get('VERCEL') else 'http'
+        origin = self.headers.get('Origin')
+        return (self.headers.get('Sec-Fetch-Site') != 'cross-site'
+                and (not origin or origin == scheme + '://' + self.headers.get('Host', '')))
 
     def _handle_auth_post(self):
         try:
@@ -294,8 +326,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(503, {"error": "Reviews are unavailable right now. Please try again."})
             return
         if url.path.startswith('/api/manage/'):
-            if urlsplit('http://' + self.headers.get('Host', '')).hostname not in {'localhost', '127.0.0.1', '::1'}:
-                self._send_json(403, {'error': 'Use the local restaurant editor.'})
+            if not self._can_manage():
+                self._send_json(403, {'error': 'Restaurant management requires an administrator account.'})
                 return
             try:
                 if url.path == '/api/manage/bootstrap':
@@ -353,6 +385,20 @@ class WebHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        if _hosted_database():
+            if not self._same_origin() or self.headers.get_content_type() != 'application/json':
+                self._send_json(403, {'error': 'Send JSON requests from this site.'})
+                return
+            try:
+                valid_length = 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000
+            except ValueError:
+                valid_length = False
+            if not valid_length:
+                self._send_json(413, {'error': 'Request body is too large or missing.'})
+                return
+            if self.path in {'/api/restaurants/add', '/api/restaurants/delete'}:
+                self._send_json(403, {'error': 'Use the database restaurant editor.'})
+                return
         if self.path.startswith("/api/reports/"):
             self._handle_report_post()
             return
@@ -364,12 +410,9 @@ class WebHandler(SimpleHTTPRequestHandler):
             return
         try:
             if urlsplit(self.path).path.startswith('/api/manage/'):
-                # Local editor writes require same-origin JSON requests.
-                origin = self.headers.get('Origin')
+                # Hosted edits require an administrator; local edits remain local.
                 if (self.headers.get_content_type() != 'application/json'
-                        or urlsplit('http://' + self.headers.get('Host', '')).hostname not in {'localhost', '127.0.0.1', '::1'}
-                        or self.headers.get('Sec-Fetch-Site') == 'cross-site'
-                        or origin and origin != 'http://' + self.headers.get('Host', '')):
+                        or not self._can_manage() or not self._same_origin()):
                     self._send_json(403, {'error': 'Use the restaurant editor on this site.'})
                     return
                 if not 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000:

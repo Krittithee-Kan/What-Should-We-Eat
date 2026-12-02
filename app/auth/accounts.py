@@ -50,13 +50,14 @@ def public_user(user):
 
 
 class AccountService:
-    def __init__(self, repository, clock=time.monotonic, max_attempts=5, lock_seconds=60):
+    def __init__(self, repository, clock=time.monotonic, max_attempts=5, lock_seconds=60, attempts=None):
         self.repository = repository
         self.clock = clock
         self.max_attempts = max_attempts
         self.lock_seconds = lock_seconds
         self._failures = {}
         self._lock = threading.Lock()
+        self.attempts = attempts
 
     def sign_up(self, username, password):
         username = normalize_username(username)
@@ -82,9 +83,13 @@ class AccountService:
             raise wrong
         with self._lock:
             self._failures.pop(username, None)
+        if self.attempts:
+            self.attempts.clear(username)
         return public_user(user)
 
     def _check_not_locked(self, username):
+        if self.attempts:
+            return self.attempts.check(username)
         with self._lock:
             count, locked_until = self._failures.get(username, (0, None))
             if locked_until is not None:
@@ -93,6 +98,8 @@ class AccountService:
                 self._failures.pop(username, None)
 
     def _record_failure(self, username):
+        if self.attempts:
+            return self.attempts.fail(username, self.max_attempts, self.lock_seconds)
         with self._lock:
             count, _ = self._failures.get(username, (0, None))
             count += 1

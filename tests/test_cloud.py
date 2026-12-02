@@ -1,0 +1,90 @@
+"""Hosted boundary checks without a database or network connection."""
+from types import SimpleNamespace
+
+import pytest
+
+from app.data import cloud_postgres, postgres_catalog
+from app.data.postgres_users import PostgresUserRepository
+from app.data.postgres_reviews import PostgresReviewRepository
+from app.data.postgres_reports import PostgresReportRepository
+from database.cloud_setup import schema_sql, seed_sql
+
+
+def test_cloud_setup_has_no_local_database_or_cluster_role_dependency():
+    sql = schema_sql()
+    assert "CREATE ROLE" not in sql
+    assert "wswe_app" not in sql
+    assert "GRANT CONNECT ON DATABASE what_should_we_eat" not in sql
+    assert "TO CURRENT_USER" in sql
+    assert "ON CONFLICT DO NOTHING" in seed_sql()
+
+
+def test_hosted_connection_requires_encryption(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cloud_postgres.psycopg, "connect", lambda **kw: calls.append(kw))
+    cloud_postgres.connect("postgresql://user:password@example.invalid/db?sslmode=disable")
+    assert calls[0]["sslmode"] == "require"
+    cloud_postgres.connect("postgresql://user:password@example.invalid/db?sslmode=verify-full")
+    assert calls[1]["sslmode"] == "verify-full"
+
+
+def test_provider_errors_do_not_leak_credentials(monkeypatch):
+    def unavailable():
+        raise cloud_postgres.psycopg.OperationalError("secret connection string")
+    monkeypatch.setattr(cloud_postgres, "connect", unavailable)
+    with pytest.raises(OSError, match=r"^The database is temporarily unavailable\.$"):
+        cloud_postgres.query("SELECT 1")
+
+
+def test_value_placeholders_use_driver_parameters(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cloud_postgres, "query", lambda *args: calls.append(args))
+    values = {"username": "x'; DROP TABLE app_users; --"}
+    cloud_postgres.query_template("SELECT :'username'::text", values)
+    assert calls == [("SELECT %(username)s::text", values)]
+
+
+def test_cloud_catalog_and_repositories_never_run_docker(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://example.invalid/db")
+    def no_docker(*args, **kwargs):
+        raise AssertionError("Cloud mode must not run Docker")
+    monkeypatch.setattr(postgres_catalog.subprocess, "run", no_docker)
+    monkeypatch.setattr(cloud_postgres, "query", lambda *args: [])
+    assert postgres_catalog.configured()
+    assert postgres_catalog.load_rows() == []
+    assert PostgresUserRepository().find_by_username("cloud_user") is None
+    assert PostgresReviewRepository().list_for("restaurant") == []
+    assert PostgresReportRepository().list_for("restaurant") == []
+
+
+def test_cloud_management_does_not_trust_a_localhost_header(monkeypatch):
+    from app import web
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("ADMIN_USERNAMES", "owner")
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: None))
+    request = web.WebHandler.__new__(web.WebHandler)
+    request.headers = {"Host": "localhost"}
+    assert not request._can_manage()
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"username": "guest"}))
+    assert not request._can_manage()
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"username": "owner"}))
+    assert request._can_manage()
+
+
+def test_vercel_cookies_are_secure(monkeypatch):
+    from app import web
+    monkeypatch.setenv("VERCEL", "1")
+    assert "; Secure" in web._session_cookie("token")
+    assert "; Secure" in web._expired_cookie()
+
+
+def test_cross_origin_writes_are_refused(monkeypatch):
+    from app import web
+    monkeypatch.setenv("VERCEL", "1")
+    request = web.WebHandler.__new__(web.WebHandler)
+    request.headers = {"Host": "food.vercel.app", "Origin": "https://other.invalid"}
+    assert not request._same_origin()
+    request.headers["Origin"] = "https://food.vercel.app"
+    assert request._same_origin()
+    request.headers["Sec-Fetch-Site"] = "cross-site"
+    assert not request._same_origin()

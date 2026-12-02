@@ -233,3 +233,7 @@ Scope addition: use the existing transparent Spinny default PNG as the browser f
 ### Move restaurant management into Settings — 2026-12-03
 
 Move the existing Manage Restaurant trigger beneath Use my location in Settings, retaining its ID and existing dialog logic. Close Settings and return focus to its gear before opening the modal, so modal dismissal restores focus to a visible control. Keep Logout last. Check desktop/mobile guest and signed-in layouts, keyboard/modal dismissal, existing actions and pytest; then push.
+
+## 2026-12-03 — Prepare personal repository for Vercel
+
+User selected a production deployment and authorized psycopg. Add a Vercel HTTP entrypoint, direct PostgreSQL transport, database-backed sessions and login throttling, and authenticated cloud restaurant management. Preserve Docker/local workflows and existing filter/pick rules. Provide an idempotent, manually run cloud schema/seed setup and deployment instructions. Validate against an isolated temporary PostgreSQL database, run the existing suite and new cloud integration checks, and push only to blimmy/What-Should-We-Eat. The user performs deployment; no hosting resources are provisioned.

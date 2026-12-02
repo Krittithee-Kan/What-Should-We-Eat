@@ -1,0 +1,166 @@
+"""Opt-in: WSWE_TEST_DATABASE_URL must point to a disposable wswe_test_* database."""
+import http.client
+import json
+import os
+import secrets
+import subprocess
+import sys
+from urllib.parse import urlsplit
+
+import pytest
+
+from app.auth.accounts import AccountService, AuthenticationError, TooManyAttemptsError
+from app.auth.postgres_attempts import PostgresAttempts
+from app.auth.postgres_sessions import PostgresSessionStore, token_hash
+from app.data import cloud_postgres, postgres_catalog
+from app.data.postgres_users import PostgresUserRepository
+from database.cloud_setup import initialize
+
+URL = os.environ.get("WSWE_TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="No disposable cloud test database configured")
+
+
+@pytest.fixture(scope="module")
+def database():
+    assert urlsplit(URL).path.startswith("/wswe_test_"), "Refusing to test against a non-test database"
+    counts = initialize(URL)
+    assert counts[:2] == (470, 2188)
+    return URL
+
+
+@pytest.fixture
+def cloud(database, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", database)
+    monkeypatch.delenv("MAP_DATA_PATH", raising=False)
+    return database
+
+
+def username():
+    return "test_" + secrets.token_hex(5)
+
+
+def test_repeat_setup_preserves_edits_and_catalog(cloud):
+    restaurant_id = cloud_postgres.query("SELECT min(id) FROM public.restaurants")
+    original = cloud_postgres.query("SELECT name FROM public.restaurants WHERE id=%s", (restaurant_id,))
+    cloud_postgres.query("UPDATE public.restaurants SET name='Retained edit' WHERE id=%s", (restaurant_id,))
+    assert initialize(cloud)[:2] == (470, 2188)
+    assert cloud_postgres.query("SELECT name FROM public.restaurants WHERE id=%s", (restaurant_id,)) == "Retained edit"
+    cloud_postgres.query("UPDATE public.restaurants SET name=%s WHERE id=%s", (original, restaurant_id))
+    rows = postgres_catalog.load_rows()
+    assert len(rows) == 470
+    assert sum(len(row["menu_items"]) for row in rows) == 2188
+
+
+def test_sessions_cross_instances_expire_and_revoke(cloud):
+    accounts = AccountService(PostgresUserRepository())
+    user = accounts.sign_up(username(), "test_password_123")
+    first, second = PostgresSessionStore(), PostgresSessionStore()
+    token = first.create(user)
+    assert second.get(token) == user
+    stored = cloud_postgres.query("SELECT token_hash FROM public.app_sessions WHERE user_id=%s", (user["id"],))
+    assert stored == token_hash(token) and stored != token
+    second.delete(token)
+    assert first.get(token) is None
+    token = PostgresSessionStore(lifetime_seconds=-1).create(user)
+    assert second.get(token) is None
+
+
+def test_login_throttling_crosses_instances(cloud):
+    first = AccountService(PostgresUserRepository(), attempts=PostgresAttempts())
+    second = AccountService(PostgresUserRepository(), attempts=PostgresAttempts())
+    name = username()
+    first.sign_up(name, "test_password_123")
+    for service in (first, second, first, second, first):
+        with pytest.raises(AuthenticationError):
+            service.log_in(name, "wrong_password")
+    with pytest.raises(TooManyAttemptsError):
+        second.log_in(name, "test_password_123")
+    cloud_postgres.query("UPDATE public.login_attempts SET locked_until=now()-interval '1 second' WHERE username=%s", (name,))
+    assert second.log_in(name, "test_password_123")["username"] == name
+
+
+@pytest.fixture
+def servers(cloud):
+    admin = username()
+    processes = []
+    ports = []
+    code = """from http.server import ThreadingHTTPServer
+from api.index import handler
+server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+print(server.server_port, flush=True)
+server.serve_forever()
+"""
+    try:
+        for _ in range(2):
+            process = subprocess.Popen([sys.executable, "-u", "-c", code],
+                env={**os.environ, "VERCEL": "1", "ADMIN_USERNAMES": admin},
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            processes.append(process)
+            ports.append(int(process.stdout.readline()))
+        yield ports, admin
+    finally:
+        for process in processes:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+def request(port, path, payload=None, cookie=None, origin="https://food.vercel.app", host="food.vercel.app"):
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+    headers = {"Host": host, "Origin": origin}
+    if cookie:
+        headers["Cookie"] = cookie
+    body = None
+    if payload is not None:
+        body = json.dumps(payload)
+        headers["Content-Type"] = "application/json"
+    connection.request("POST" if payload is not None else "GET", path, body, headers)
+    response = connection.getresponse()
+    raw = response.read()
+    result = (response.status, dict(response.getheaders()), json.loads(raw) if raw and "application/json" in response.getheader("Content-Type", "") else raw)
+    connection.close()
+    return result
+
+
+def test_http_auth_reviews_reports_and_admin_across_processes(servers):
+    (first, second), admin = servers
+    status, _, bootstrap = request(first, "/api/map/bootstrap")
+    assert status == 200 and bootstrap["count"] == 470
+    assert request(first, "/")[0] == 200
+    assert request(first, "/api/manage/bootstrap", host="localhost")[0] == 403
+    status, headers, body = request(first, "/api/auth/signup", {"username": admin, "password": "test_password_123"})
+    assert status == 200, body
+    assert "Secure" in headers["Set-Cookie"]
+    cookie = headers["Set-Cookie"].split(";", 1)[0]
+    status, _, me = request(second, "/api/auth/me", cookie=cookie)
+    assert status == 200 and me["user"]["username"] == admin and me["can_manage"]
+    assert request(second, "/api/manage/bootstrap", cookie=cookie)[0] == 200
+    restaurant_id = cloud_postgres.query("SELECT min(id) FROM public.restaurants")
+    status, _, body = request(first, "/api/reviews/save", {"restaurant_id": restaurant_id, "rating": 4, "comment": "Test ' quote; ทดสอบ"}, cookie)
+    assert status == 200, body
+    status, _, body = request(second, "/api/reviews/mine", cookie=cookie)
+    assert status == 200 and "ทดสอบ" in json.dumps(body, ensure_ascii=False)
+    status, _, body = request(second, "/api/reports?restaurant_id=" + restaurant_id, cookie=cookie)
+    assert status == 200, body
+    status, _, report = request(first, "/api/reports/submit", {
+        "restaurant_id": restaurant_id, "kind": "new_dish", "dish": "Test dish " + admin,
+        "price": 80, "category": "rice", "cuisine": "thai"}, cookie)
+    assert status == 200, report
+    status, _, reports = request(second, "/api/reports?restaurant_id=" + restaurant_id, cookie=cookie)
+    assert status == 200 and admin in json.dumps(reports), reports
+    status, _, detail = request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)
+    assert status == 200
+    original_name = detail["name"]
+    detail["name"] = "Cloud editor verification"
+    status, _, result = request(first, "/api/manage/restaurants/update", detail, cookie)
+    assert status == 200, result
+    status, _, updated = request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)
+    assert status == 200 and updated["name"] == "Cloud editor verification"
+    assert request(first, "/api/manage/restaurants/update", detail, cookie)[0] == 409
+    updated["name"] = original_name
+    assert request(second, "/api/manage/restaurants/update", updated, cookie)[0] == 200
+    assert request(first, "/api/reviews/save", {"restaurant_id": restaurant_id, "rating": 3}, cookie, origin="https://evil.invalid")[0] == 403
+    assert request(first, "/api/restaurants/add", {}, cookie)[0] == 403
+    assert request(second, "/api/auth/logout", {}, cookie)[0] == 200
+    status, _, me = request(first, "/api/auth/me", cookie=cookie)
+    assert status == 200 and me["user"] is None and not me["can_manage"]
+    assert request(first, "/api/manage/bootstrap", cookie=cookie)[0] == 403

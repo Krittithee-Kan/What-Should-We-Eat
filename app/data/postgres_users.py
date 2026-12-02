@@ -1,4 +1,4 @@
-"""Store accounts in the local Docker PostgreSQL database.
+"""Store accounts in hosted PostgreSQL or the local Docker database.
 
 Values reach SQL only through psql variables (:'name'), which psql quotes safely,
 and every value is checked against a strict character set first.
@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 
+from app.data import cloud_postgres
 from app.data.postgres_catalog import CONFIG, CONTAINER
 
 SAFE_VALUE = re.compile(r"^[A-Za-z0-9_$=\-]{1,300}$")
@@ -75,7 +76,11 @@ class PostgresUserRepository:
         self._run = run
 
     def _rows(self, sql, **values):
-        output = self._run(build_script(sql, **values))
+        script = build_script(sql, **values)
+        if self._run is run_with_docker and cloud_postgres.configured():
+            output = json.dumps(cloud_postgres.query_template(sql, values))
+        else:
+            output = self._run(script)
         try:
             rows = json.loads(output.strip() or "[]")
         except json.JSONDecodeError:

@@ -7,6 +7,8 @@
   const settingsPanel = document.getElementById("settings-panel");
   const logoutRow = document.getElementById("settings-logout-row");
   const logout = document.getElementById("settings-logout");
+  const manageButton = document.getElementById("manage-open");
+  manageButton.hidden = true;
 
   function setSettingsOpen(open, returnFocus = false) {
     settingsPanel.hidden = !open;
@@ -76,6 +78,7 @@
   fetch("/api/auth/me", { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : { user: null, unavailable: true }))
     .then((body) => {
+      manageButton.hidden = !body.can_manage;
       if (!body.user && !body.unavailable && !isGuest()) {
         location.replace("/login.html");
         return;

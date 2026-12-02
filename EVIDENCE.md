@@ -77,3 +77,12 @@ Only one management trigger exists, inside Settings. It opens the existing datab
 - Initial browser check found focus left the modal when loading disabled its controls. Explicitly focusing the dialog after disabling controls fixed it. A subsequent test pressed Escape during loading; the existing busy guard correctly prevented closing. The test was corrected to wait for loading, then passed.
 - Existing location denial/retry/success/timeout/stale-result checks, switches and favicon checks also passed. Screenshots and harness: `/tmp/wswe-manage-settings-*`.
 - Final pytest: 314 passed in 0.86s. JavaScript syntax and git whitespace checks passed.
+
+### 2026-12-03 — Vercel and hosted PostgreSQL preparation — actual
+
+- Existing suite passed: 314 tests. After adding cloud tests, the complete run with `WSWE_TEST_DATABASE_URL` passed: **326 tests**. Integration used a disposable PostgreSQL 16 container and a database-owner role without superuser privileges; the existing local application database was not changed.
+- Fresh cloud schema/seed loaded 470 restaurants and 2,188 branch menus. Repeated setup preserved a deliberate edit. Two independent HTTP processes shared accounts/sessions and reviews. Session expiry/logout, shared login throttling, menu report writes/reads, administrator edits, stale-revision rejection, guest denial (including a spoofed localhost header), cross-origin refusal, Secure cookies and blocked legacy filesystem writes passed.
+- `@vercel/python` 35.0.1 built the Python 3.12 function with app code, web assets, psycopg and its binary dependency; database setup/seed and tests were excluded from the function bundle. Initial local builder harness reused its input directory as output and truncated temporary copies; corrected the harness to use separate input/work directories and rebuilt successfully. Repository source files were unaffected.
+- Invoked the generated Vercel runtime locally against the disposable database: `/api/map/bootstrap` and `/api/auth/me` returned HTTP 200, with catalog count 470. Used the local native psycopg installation for this macOS runtime check; the generated deployment bundle contains Linux binaries.
+- `node --check web/account.js` and `git diff --check` passed.
+- No Neon database or Vercel project was provisioned and no deployment was initiated. A live provider deployment still requires the user to initialize their online database, set `DATABASE_URL` and deploy. `docs/VERCEL.md` gives those steps.

@@ -36,6 +36,9 @@
   animation. JavaScript does not reimplement application rules.
 
 ## Setup, run and test
+For Vercel with an online PostgreSQL database, follow
+[the deployment guide](docs/VERCEL.md). The local setup below remains available.
+
 Use Python 3.12 and install the test dependencies in a virtual environment:
 
 ```sh
@@ -71,7 +74,7 @@ Later ZIP, collection and area imports are separate steps described in
 [database setup](database/README.md). The base import alone does not reproduce
 the expanded local catalog. Stop the server before switching catalog modes.
 Run `pytest` for the test suite; tests do not require the real database.
-The web server uses only the Python standard library. The older
+The HTTP server uses the Python standard library; hosted PostgreSQL access uses psycopg. The older
 `app/sample/restaurants.py` fixture is used by legacy picker tests, not the map.
 
 Manage Restaurant edits names, coordinates, area assignments and branch menus.
