@@ -2491,4 +2491,131 @@ SAMPLE_RESTAURANTS = [{'id': 'r1',
            {'dish': 'Iced latte', 'cuisine': 'western', 'category': 'drinks', 'price': 75},
            {'dish': 'Thai milk tea', 'cuisine': 'thai', 'category': 'drinks', 'price': 65},
            {'dish': 'Chocolate drink', 'cuisine': 'western', 'category': 'drinks', 'price': 70},
-           {'dish': 'Butter croissant', 'cuisine': 'western', 'category': 'bakery', 'price': 75}]}]
+           {'dish': 'Butter croissant', 'cuisine': 'western', 'category': 'bakery', 'price': 75}]},
+ {'id': 'r201',
+  'name': 'Bitter Coffee Sweet Milk (Faculty of Veterinary Science)',
+  'menu': [
+      {
+          'dish': 'Vegetable Salad with Crab Stick and Moo Yor',
+          'cuisine': 'thai',
+          'category': 'salad',
+          'price': 35
+      }
+  ]},
+ # Source: https://mustudent.mahidol.ac.th/salayaservicemap/ ; https://www.wongnai.com/restaurants/23494ZD-%E0%B8%81%E0%B8%B2%E0%B9%81%E0%B8%9F%E0%B8%82%E0%B8%A1%E0%B8%99%E0%B8%A1%E0%B8%AB%E0%B8%A7%E0%B8%B2%E0%B8%99
+ {'id': 'r202',
+  'name': 'Krua Nong Kanchan (Tangsin 1)',
+  'menu': [
+      {
+          'dish': 'Seafood with Garlic and Pepper on Rice',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 79
+      },
+      {
+          'dish': 'Minced Pork Rice Soup',
+          'cuisine': 'thai',
+          'category': 'soup',
+          'price': 65
+      },
+      {
+          'dish': 'Shrimp Fried Rice',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 75
+      }
+  ]},
+ # Source: https://www.wongnai.com/restaurants/344313Cy-%E0%B8%84%E0%B8%A3%E0%B8%B1%E0%B8%A7%E0%B8%99%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%8D%E0%B8%AD%E0%B8%B2%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%95%E0%B8%B2%E0%B8%A1%E0%B8%AA%E0%B8%B1%E0%B9%88%E0%B8%87-168-%E0%B8%AA%E0%B9%88%E0%B8%87%E0%B8%9F%E0%B8%A3%E0%B8%B5%E0%B8%95%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%AA%E0%B8%B4%E0%B8%99-1
+ {'id': 'r203',
+  'name': 'KochonK (Soi Tangsin)',
+  'menu': [
+      {
+          'dish': 'Chicken Thigh Rice',
+          'cuisine': 'korean',
+          'category': 'rice',
+          'price': 75
+      },
+      {
+          'dish': 'Chicken Breast Rice',
+          'cuisine': 'korean',
+          'category': 'rice',
+          'price': 75
+      },
+      {
+          'dish': 'Pork Rice Bowl',
+          'cuisine': 'korean',
+          'category': 'rice',
+          'price': 85
+      }
+  ]},
+ # Source: https://www.wongnai.com/restaurants/3832071sX-%E0%B9%82%E0%B8%84%E0%B8%8A%E0%B8%AD%E0%B8%99%E0%B9%80%E0%B8%84-%E0%B8%8B%E0%B8%AD%E0%B8%A2%E0%B8%95%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%AA%E0%B8%B4%E0%B8%99-%E0%B8%A8%E0%B8%B2%E0%B8%A5%E0%B8%B2%E0%B8%A2%E0%B8%B2/menu?menuGroupId=items
+ {'id': 'r204',
+  'name': 'Hipster Steak (Soi Tangsin)',
+  'menu': [
+      {
+          'dish': 'Rice with Southern Thai Dry Curry Chicken and Fried Egg',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 79
+      },
+      {
+          'dish': 'Spicy Chicken Sausage Salad',
+          'cuisine': 'thai',
+          'category': 'salad',
+          'price': 69
+      },
+      {
+          'dish': 'Fried Dory Curry Rice',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 79
+      }
+  ]},
+ # Source: https://www.wongnai.com/restaurants/676553UF-%E0%B8%AA%E0%B9%80%E0%B8%95%E0%B9%87%E0%B8%81%E0%B9%80%E0%B8%94%E0%B9%87%E0%B8%81%E0%B9%81%E0%B8%99%E0%B8%A7-%E0%B8%8B%E0%B8%AD%E0%B8%A2%E0%B8%95%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%AA%E0%B8%B4%E0%B8%99-%E0%B8%A8%E0%B8%B2%E0%B8%A5%E0%B8%B2%E0%B8%A2%E0%B8%B2/menu
+ {'id': 'r205',
+  'name': 'Ob Thale Salaya (In Front of Mahidol University)',
+  'menu': [
+      {
+          'dish': 'Crispy Pork with Sweet Soy Sauce',
+          'cuisine': 'thai',
+          'category': 'snacks',
+          'price': 140
+      },
+      {
+          'dish': 'Shrimp Paste Shumai',
+          'cuisine': 'thai',
+          'category': 'snacks',
+          'price': 105
+      },
+      {
+          'dish': 'Grilled Pork Neck Rice Bowl',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 120
+      }
+  ]},
+ # Source: https://www.wongnai.com/restaurants/415805NT-%E0%B8%AD%E0%B8%9A%E0%B8%97%E0%B8%B0%E0%B9%80%E0%B8%A5-%E0%B8%A8%E0%B8%B2%E0%B8%A5%E0%B8%B2%E0%B8%A2%E0%B8%B2-%E0%B8%AB%E0%B8%99%E0%B9%89%E0%B8%B2%E0%B8%A1-%E0%B8%A1%E0%B8%AB%E0%B8%B4%E0%B8%94%E0%B8%A5-%E0%B8%A8%E0%B8%B2%E0%B8%A5%E0%B8%B2%E0%B8%A2%E0%B8%B2/menu
+ {'id': 'r206',
+  'name': 'Two Brothers Kitchen (In Front of Mahidol University Salaya)',
+  'menu': [
+      {
+          'dish': 'Shrimp Paste Rice with Assorted Condiments',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 50
+      },
+      {
+          'dish': 'Tom Yum Pork Fried Rice',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 45
+      },
+      {
+          'dish': 'Tom Yum Chicken Fried Rice',
+          'cuisine': 'thai',
+          'category': 'rice',
+          'price': 45
+      }
+  ]},
+ # Source: https://www.wongnai.com/restaurants/219718DS-%E0%B8%84%E0%B8%A3%E0%B8%B1%E0%B8%A7%E0%B8%AA%E0%B8%AD%E0%B8%87%E0%B8%9E%E0%B8%B5%E0%B9%88%E0%B8%99%E0%B8%AD%E0%B8%87-%E0%B8%AB%E0%B8%99%E0%B9%89%E0%B8%B2%E0%B8%A1-%E0%B8%A1%E0%B8%AB%E0%B8%B4%E0%B8%94%E0%B8%A5-%E0%B8%A8%E0%B8%B2%E0%B8%A5%E0%B8%B2%E0%B8%A2%E0%B8%B2/menu
+]
