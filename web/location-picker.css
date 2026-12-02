@@ -1,0 +1,14 @@
+/* Location pin picker in the restaurant form. */
+.location-picker{grid-column:1/-1}
+.location-picker .pin-help{margin:0;color:var(--muted);font-size:12px;font-weight:400}
+.pin-map{height:280px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);cursor:crosshair}
+.pin-map .maplibregl-canvas-container.maplibregl-interactive{cursor:crosshair}
+.pin-map .maplibregl-marker{cursor:grab}
+.pin-map.tiles-missing{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 10px,var(--soft) 10px,var(--soft) 20px)}
+.pin-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pin-status{margin:0;font-size:12px;font-weight:600;color:var(--ink);flex:1;min-width:200px}
+.pin-status.outside{color:var(--error)}
+.pin-tools button{min-height:38px;font-size:12px;padding:6px 12px}
+.pin-manual summary{min-height:auto;padding:4px 0;font-size:12px;font-weight:600;color:var(--muted)}
+.pin-manual .restaurant-fields{margin-top:8px}
+@media(max-width:700px){.pin-map{height:240px}}
