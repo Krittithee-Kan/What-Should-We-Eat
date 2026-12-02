@@ -7,15 +7,15 @@ behaviour and its tests have one source of truth.
 
 from app.constants import CATEGORIES, CUISINES
 from app.logic.filter import list_matches
+from app.logic.price_range import parse_price_range
 from app.logic.pick import choose_restaurant, pick_restaurant
 from app.presentation import (
     CATEGORY_LABELS,
     CUISINE_LABELS,
     build_dish_candidates,
-    build_filters,
     display_dish_name,
     format_price,
-    format_price_limit,
+    format_price_range,
 )
 
 
@@ -34,21 +34,21 @@ def price_ceiling(restaurants):
 
 def filters_from_payload(payload, restaurants):
     """Normalize browser filter input to the core filter contract."""
-    ceiling = price_ceiling(restaurants)
-    return build_filters(
-        payload.get("max_price", ceiling),
-        ceiling,
-        payload.get("cuisines", []),
-        payload.get("categories", []),
-    )
+    minimum, maximum = parse_price_range(payload)
+    return {
+        "min_price": minimum,
+        "max_price": maximum,
+        "cuisines": list(payload.get("cuisines", [])),
+        "categories": list(payload.get("categories", [])),
+    }
 
 
 def match_response(restaurants, payload):
     """Build the complete matching-list response in Python."""
-    ceiling = price_ceiling(restaurants)
+    filters = filters_from_payload(payload, restaurants)
     matches = list_matches(
         restaurants,
-        filters_from_payload(payload, restaurants),
+        filters,
     )
     items = []
     dish_count = 0
@@ -72,9 +72,8 @@ def match_response(restaurants, payload):
         "matches": items,
         "match_count": f"{len(matches)} of {len(restaurants)} restaurants",
         "dish_count": dish_count,
-        "price_label": format_price_limit(
-            payload.get("max_price", ceiling),
-            ceiling,
+        "price_label": format_price_range(
+            filters["min_price"], filters["max_price"],
         ),
     }
 

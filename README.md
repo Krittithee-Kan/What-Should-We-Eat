@@ -13,7 +13,11 @@
 - Important behaviour rules:
   - Each restaurant has a menu of at least one dish. Price, cuisine and category belong to each dish, not to the restaurant.
   - Price = the price of that dish for one person, in whole baht.
-  - "Up to 60 baht" means 60 or less; a 60-baht dish does match.
+  - Price range uses optional inclusive minimum and maximum dish prices.
+    Leave both blank for all prices, or enter just one bound. Values must be
+    non-negative; when both are entered, maximum must be greater than minimum.
+    Matches update as you type. Invalid ranges show an inline error and disable
+    Spin my matches. Reset clears both fields.
   - Cuisine and category are chosen from fixed lists in `app/constants.py`. Each dish has exactly one cuisine and one category.
   - A restaurant matches only if at least one single dish passes all chosen filters by itself.
   - If nothing matches, the app says so and does not pick anything. It never drops a filter to force a result.

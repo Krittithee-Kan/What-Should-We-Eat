@@ -1,8 +1,11 @@
 def dish_matches(dish, filters):
+    min_price = filters.get("min_price")
     max_price = filters.get("max_price")
     cuisines = filters.get("cuisines")
     categories = filters.get("categories")
 
+    if min_price is not None and dish["price"] < min_price:
+        return False
     if max_price is not None and not dish["price"] <= max_price:
         return False
     if cuisines and dish["cuisine"] not in cuisines:

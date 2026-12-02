@@ -14,6 +14,9 @@ A user adds a few restaurants, closes and reopens the app, chooses filters (pric
 8. Animation that lands on the picked restaurant; user feedback session; fixes. (Frontend member, reviewed by Krittithee)
 
 ## Plan review
+- Price range: replace the slider with optional minimum/maximum numeric inputs.
+  Validate in Python, update matches on input, require max > min when both
+  are present, and disable filtered spin until validation succeeds.
 - 2026-12-01 — Scope changed to web-only. Remove the tkinter desktop entry
   point and desktop UI modules, keep the Python web adapter and shared
   application logic, and move presentation helpers out of the desktop UI

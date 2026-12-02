@@ -2,6 +2,16 @@
 
 ## Verification
 
+Price-range acceptance criteria: blank bounds mean unrestricted prices;
+one-sided bounds and inclusive per-dish comparisons work with other filters.
+Invalid bounds return an inline error and prevent filtered spin. Reset clears
+both bounds.
+
+Price-range verification: `uv run --with pytest pytest -q` — 100 passed.
+Chromium interaction checks passed for live updates, equal/reversed-bound
+errors, Spin disabled/re-enabled, selection, Reset, and field layout at 390px.
+No browser JavaScript errors occurred in the completed interaction check.
+
 ### Data and Python logic
 
 - Sample data contains 200 restaurants and 1,784 English-named dishes.
@@ -15,7 +25,8 @@
 
 ### Picker and interface
 
-- The slider returns a whole-baht limit or no limit at its maximum.
+- The price inputs accept optional non-negative bounds; when both are set,
+  the maximum must exceed the minimum.
 - Cuisine and category controls support multiple selections.
 - Filtered spin, surprise and no-match paths returned expected results.
 - Browser interface loaded successfully.
@@ -27,6 +38,15 @@
 - Text contrast is at least 6.39:1 and gray-slider contrast is 4.74:1.
 
 ## Commands and results
+
+- 2026-12-02 — Versioned CSS/JavaScript URLs to bypass stale browser assets.
+  Existing pytest suite: 100 passed; JavaScript syntax and diff checks passed.
+  Chromium check with bounds 10–100: 195 matching restaurants, no page errors,
+  no price badge, and numeric input appearance is textfield. Used installed
+  Chromium 1223 explicitly because Playwright's default browser was absent.
+
+- 2026-12-02 — Removed number-input arrows and the price summary badge.
+  `uv run --with pytest pytest -q` — 100 passed.
 
 - `uv run --with pytest pytest -q` — 69 passed.
 - `git diff --check` — passed.

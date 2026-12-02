@@ -21,6 +21,7 @@ from app.logic.web import (
     restaurants_response,
     surprise_response,
 )
+from app.logic.price_range import PriceRangeError
 
 
 WEB_ROOT = Path(__file__).resolve().parents[1] / "web"
@@ -124,6 +125,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(404, {"error": "Not found"})
                 return
             self._send_json(200, response)
+        except PriceRangeError as error:
+            self._send_json(400, {"error": str(error), "field": "price_range"})
         except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
             self._send_json(400, {"error": str(error)})
         except OSError:
