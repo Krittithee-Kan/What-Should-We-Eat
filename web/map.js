@@ -14,6 +14,24 @@ const colors = {'cafe':'#8b6348', 'bakery':'#a06729', 'dessert':'#ac527e', 'nood
   'thai':'#9a4b67', 'japanese':'#aa4149', 'korean':'#7354a1', 'chinese':'#a65b32',
   'western':'#5069a4', 'buffet':'#548269', 'university canteen':'#397b7d'};
 function element(tag, text, className) { const el = document.createElement(tag); if(text != null) el.textContent = text; if(className) el.className = className; return el; }
+function spinnyImage(pose, className) {
+  const image = element('img', null, `spinny ${className}`);
+  image.alt = ''; image.width = 80; image.height = 80; image.decoding = 'async';
+  image.src = `/assets/spinny/128/spinny-${pose}.png`;
+  image.srcset = `${image.src} 1x, /assets/spinny/256/spinny-${pose}.png 2x`;
+  return image;
+}
+function setSpinny(pose) {
+  const image = $('spinny-helper');
+  if(image.dataset.pose === pose)return;
+  image.dataset.pose = pose;
+  image.src = `/assets/spinny/128/spinny-${pose}.png`;
+  image.srcset = `${image.src} 1x, /assets/spinny/256/spinny-${pose}.png 2x`;
+}
+function syncSpinny() {
+  setSpinny(state.spinning ? 'dizzy' : state.meal ? 'celebrate' : !state.data ? 'default' :
+    !state.filterValid ? 'thinking-full' : !state.dishCount ? 'no-results' : 'hungry');
+}
 function message(text) { $('map-notice').textContent = text; $('map-notice').hidden = !text; }
 function cancel(key) { state.controllers[key]?.abort(); delete state.controllers[key]; }
 async function api(path, body, key) {
@@ -40,11 +58,13 @@ function setWheel(count) {
   $('wheel').style.background=segments === 1 ? 'var(--soft)' : segments ? `conic-gradient(${Array.from({length:segments},(_,i)=>`${wheelColors[i%wheelColors.length]} ${i*360/segments}deg ${(i+1)*360/segments}deg`).join(',')})` : 'var(--soft)';
 }
 function syncPicker() {
+  syncSpinny();
   $('random').disabled=state.spinning || !state.filterValid || !state.dishCount;
   $('surprise').disabled=state.spinning || !state.data?.spin_dish_count;
   $('random').textContent=state.spinning?'Spinning…':'Spin my matches';
 }
 function resetMeal() {
+  syncSpinny();
   if(state.data && !state.data.spin_dish_count){
     $('result-eyebrow').textContent='EXPLORE RESTAURANTS';$('result-title').textContent='Browse the map.';
     $('result-detail').textContent='Menu data is not available yet.';return;
@@ -78,7 +98,11 @@ function card(row) {
 function renderList() {
   const list = $('restaurant-list'); list.setAttribute('aria-busy','false'); list.replaceChildren();
   $('count').textContent = `${state.rows.length} restaurant${state.rows.length === 1 ? '' : 's'}`;
-  if(!state.rows.length) list.append(element('p', 'No restaurants match. Try a wider budget or fewer filters.', 'empty'));
+  if(!state.rows.length) {
+    const empty = element('div', null, 'empty spinny-empty');
+    empty.append(spinnyImage('no-results', 'spinny-empty-image'), element('p', 'No restaurants match. Try a wider budget or fewer filters.'));
+    list.append(empty);
+  }
   else { let shown = 0; const more = element('button','Load more restaurants'); more.type='button';
     const append = () => {more.remove(); const fragment = document.createDocumentFragment(); state.rows.slice(shown,shown+100).forEach(row=>fragment.append(card(row))); shown+=100; list.append(fragment); if(shown<state.rows.length)list.append(more);};
     more.onclick=append; append(); }
@@ -89,6 +113,7 @@ function clearSelection() {
 }
 function invalidate() {
   state.filterValid=false; state.generation++; cancel('matches'); cancel('random'); clearSelection();
+  setSpinny('searching');
   $('random').disabled = true; $('filter-error').hidden = true;
   $('restaurant-list').setAttribute('aria-busy','true'); $('restaurant-list').replaceChildren(element('div',null,'skeleton'));
   state.geojson = emptyGeo(); updateMap();
@@ -226,7 +251,13 @@ async function select(id, provided, meal=null) {
 }
 function renderDetail() {
   const row=state.selected; const content=$('detail-content'); content.replaceChildren();
-  if(state.meal){const chosen=element('section',null,'selected-meal');chosen.append(element('p',state.meal.is_demo?'YOUR MENU · DEMO':'YOUR MENU','eyebrow'),element('h3',state.meal.dish_name),element('p',`฿${state.meal.price_thb}`));if(state.meal.surprise)chosen.append(element('p','Surprise me · selected without filters'));content.append(chosen);}
+  if(state.meal){
+    const chosen=element('section',null,'selected-meal');
+    const copy=element('div',null,'selected-meal-copy');
+    copy.append(element('p',state.meal.is_demo?'YOUR MENU · DEMO':'YOUR MENU','eyebrow'),element('h3',state.meal.dish_name),element('p',`฿${state.meal.price_thb}`));
+    if(state.meal.surprise)copy.append(element('p','Surprise me · selected without filters'));
+    chosen.append(copy,spinnyImage('happy','spinny-meal'));content.append(chosen);
+  }
   content.append(element('p', row.parent_location || row.area_name || row.branch_name || 'SALAYA', 'eyebrow'), element('h2',row.name));
   if(row.image_url){try{const url=new URL(row.image_url);if(['https:','http:'].includes(url.protocol)){const img=element('img',null,'restaurant-image');img.src=url.href;img.alt=row.name;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();content.append(img);}}catch{}}
   const categoryText=[...row.cuisines,...row.categories].join(' · ');
@@ -259,7 +290,7 @@ async function spinDish(surprise=false) {
     const payload=surprise?(state.origin?{origin:state.origin}:{}):filters();
     const result=await api(surprise?'/api/map/surprise':'/api/map/spin',payload,'spin');
     if(generation!==state.generation || version!==state.spinVersion)return;
-    if(!result.selected){state.spinning=false;syncPicker();setWheel(0);$('result-title').textContent='No dish available yet';$('result-detail').textContent='Try fewer filters, or add verified menus and prices.';return;}
+    if(!result.selected){state.spinning=false;syncPicker();setSpinny('no-results');setWheel(0);$('result-title').textContent='No dish available yet';$('result-detail').textContent='Try fewer filters, or add verified menus and prices.';return;}
     setWheel(result.candidate_count);$('meal-result').classList.add('is-spinning');
     const segments=Math.min(result.candidate_count,24),center=(result.selected.index%segments+.5)*360/segments;
     state.rotation+=((360-center-state.rotation%360)%360+360)%360+1440;
@@ -271,7 +302,7 @@ async function spinDish(surprise=false) {
       await select(result.restaurant.id,result.restaurant,{...result.selected,surprise});
       syncPicker(); if(innerWidth<=700)$('map-area').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});
     },reducedMotion?0:1820);
-  }catch(error){if(error.name!=='AbortError' && version===state.spinVersion){state.spinning=false;syncPicker();$('result-title').textContent='Could not spin this time';$('result-detail').textContent=error.message;}}
+  }catch(error){if(error.name!=='AbortError' && version===state.spinVersion){state.spinning=false;syncPicker();setSpinny('thinking-full');$('result-title').textContent='Could not spin this time';$('result-detail').textContent=error.message;}}
 }
 async function setLocation(origin) {
   const selected=state.selected, meal=state.meal;

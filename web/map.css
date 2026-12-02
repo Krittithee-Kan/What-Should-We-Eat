@@ -25,6 +25,25 @@
   .catalog-stat+.catalog-stat{padding-left:16px}
 }
 
+/* Supplied Spinny artwork follows the picker without covering its controls. */
+.spinny{display:block;object-fit:contain;pointer-events:none;user-select:none}
+.sidebar-heading{gap:12px;padding-top:16px;padding-bottom:0}
+.sidebar-heading>div{min-width:0}
+.spinny-helper{width:80px;height:80px;flex:none}
+.spinny-empty{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:20px}
+.spinny-empty-image{width:88px;height:88px}
+.spinny-empty p{max-width:240px;margin:0;font-size:13px}
+.selected-meal{display:flex;align-items:center;gap:8px}
+.selected-meal-copy{min-width:0;flex:1;overflow-wrap:anywhere}
+.spinny-meal{width:64px;height:64px;flex:none}
+@media(max-width:1000px){.spinny-helper{width:68px;height:68px}}
+@media(max-width:700px){
+  .sidebar-heading{padding-top:12px}
+  .spinny-helper{width:72px;height:72px}
+  .restaurant-list:has(.spinny-empty){max-height:none}
+  .spinny-empty{flex-direction:row;justify-content:center;text-align:left;padding:12px 6px;gap:12px}
+  .spinny-empty-image{width:64px;height:64px;flex:none}
+}
 .map-tools .area-jump{pointer-events:auto;min-height:44px;width:260px;max-width:100%;margin:0;padding:9px 30px 9px 12px;border:1px solid var(--line);border-radius:10px;background-color:var(--panel);color:var(--ink);font-size:12px;font-weight:600;box-shadow:var(--shadow);text-overflow:ellipsis}
 .area-map-label{max-width:170px;padding:5px 9px;border:1px solid #dbc4ce;border-radius:7px;background:#fffdf8ed;color:#713650;text-align:center;font:650 13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 2px 7px #3d31381c;pointer-events:none;user-select:none}
 @media(max-width:700px){.map-tools .area-jump{width:100%}.area-map-label{max-width:135px;font-size:11px}}
