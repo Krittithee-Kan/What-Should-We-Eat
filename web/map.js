@@ -115,6 +115,7 @@ function renderList() {
 function clearSelection() {
   stopSpin(); cancel('detail'); state.selectionVersion++; state.selected = null; state.meal=null; resetMeal();
   $('detail').hidden = true; $('group-panel').hidden = true; highlight();
+  document.dispatchEvent(new CustomEvent('wswe:restaurant',{detail:null}));
 }
 function invalidate() {
   state.filterValid=false; state.generation++; cancel('matches'); cancel('random'); clearSelection();
@@ -280,6 +281,7 @@ function renderDetail() {
     row.brand_menu_items.forEach(item=>{const line=element('div',null,'menu-row');line.append(element('span',item.name+(item.variant?` · ${item.variant}`:'')),element('span',item.price_thb==null?'':`${item.price_type==='starting_at'?'From ':''}฿${item.price_thb}${item.price_type==='promotion'?' · Promotion':''}`));$('menu-list').append(line);});
   }
   $('navigate').href=row.google_maps_url; $('detail').hidden=false; $('detail').classList.remove('collapsed');$('sheet-expand').setAttribute('aria-expanded','true');syncPicker();
+  document.dispatchEvent(new CustomEvent('wswe:restaurant',{detail:{id:row.id,name:row.name}}));
 }
 async function spinDish(surprise=false) {
   if(state.spinning || (!surprise && (!state.filterValid || !state.dishCount)))return;

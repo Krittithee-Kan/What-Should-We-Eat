@@ -12,6 +12,8 @@
 <script type="module" src="/manage.js?v=4"></script>
 <link rel="stylesheet" href="/account.css?v=4">
 <script defer src="/account.js?v=2"></script>
+<link rel="stylesheet" href="/reviews.css?v=2">
+<script defer src="/reviews.js?v=2"></script>
 </head>
 <body>
 <header class="header">
@@ -74,7 +76,7 @@
 <div class="map-bottom"><span id="origin-label">Use my location to show where you are</span></div>
 <aside id="detail" class="detail" hidden aria-label="Selected restaurant">
 <div class="sheet-grip" id="sheet-grip"><button id="sheet-expand" aria-expanded="true">Restaurant details</button><button id="close-detail" aria-label="Close restaurant details">×</button></div>
-<div class="detail-scroll" id="detail-scroll"><div id="detail-content"></div><section id="menu-section"><h3>Menu</h3><div id="menu-list"></div></section></div>
+<div class="detail-scroll" id="detail-scroll"><div id="detail-content"></div><section id="reviews-section" class="reviews" aria-label="Reviews" hidden></section><section id="menu-section"><h3>Menu</h3><div id="menu-list"></div></section></div>
 <div class="map-handoff"><a id="navigate" class="primary navigate" target="_blank" rel="noopener">Open in Google Maps <span aria-hidden="true">↗</span></a></div>
 </aside>
 <div id="group-panel" class="group-panel" hidden><button id="close-group" aria-label="Close restaurant group">×</button><h2>At this location</h2><p>These restaurants share a mapped location.</p><div id="group-list"></div></div>

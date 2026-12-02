@@ -1,0 +1,30 @@
+.reviews{margin:4px 0 18px;padding:14px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.reviews h3{margin:0 0 6px}
+.review-summary{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.stars{color:#e0a100;letter-spacing:1px;font-size:15px;white-space:nowrap}
+.stars .star-off{color:var(--line)}
+.review-summary strong{color:var(--ink);font-size:15px}
+.review-form{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px}
+.review-form legend,.review-form .form-title{font-size:12px;font-weight:700;color:var(--ink);padding:0}
+.star-picker{border:0;margin:0;padding:0;display:flex;gap:2px;align-items:center}
+.star-picker input{position:absolute;opacity:0;width:1px;height:1px}
+.star-picker label{font-size:28px;line-height:1;color:var(--line);cursor:pointer;padding:2px;margin:0;font-weight:400}
+.star-picker label.on{color:#e0a100}
+.star-picker input:focus-visible+label{outline:3px solid var(--rose);outline-offset:2px;border-radius:4px}
+.review-form textarea{width:100%;min-height:72px;resize:vertical;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px}
+.review-form .form-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.review-form .count{font-size:11px;color:var(--muted)}
+.review-form .buttons{display:flex;gap:6px}
+.review-form button{min-height:38px;font-size:13px;padding:7px 12px}
+.review-form .danger{color:var(--error)}
+.review-form .danger.confirming{background:#fdeef0;border-color:var(--error)}
+.review-error{color:var(--error);font-size:12px;margin:0}
+.review-login{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--rose);margin:0 0 12px}
+.review-list{display:grid;gap:2px}
+.review{padding:10px 0;border-bottom:1px solid var(--line)}
+.review:last-child{border-bottom:0}
+.review-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.review-head strong{font-size:13px}
+.review-head time{font-size:11px;color:var(--muted);white-space:nowrap}
+.review p{margin:4px 0 0;font-size:13px;overflow-wrap:anywhere;white-space:pre-line}
+.review-empty{font-size:13px;color:var(--muted);margin:0 0 8px}

@@ -33,6 +33,9 @@ from app.auth.memory_users import MemoryUserRepository
 from app.auth.sessions import COOKIE_NAME, SESSION_SECONDS, SessionStore
 from app.data import postgres_catalog
 from app.data.postgres_users import PostgresUserRepository
+from app.data.memory_reviews import MemoryReviewRepository
+from app.data.postgres_reviews import PostgresReviewRepository
+from app.logic.reviews import ReviewError, ReviewService
 
 
 WEB_ROOT = Path(__file__).resolve().parents[1] / "web"
@@ -85,6 +88,23 @@ def _session_cookie(token):
 
 def _expired_cookie():
     return f"{COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+
+
+_reviews_state = {"service": None}
+
+
+def _restaurant_in_map(restaurant_id):
+    return restaurant_id in map_service().catalog.rows
+
+
+def _reviews():
+    with _auth_lock:
+        if _reviews_state["service"] is None:
+            use_database = postgres_catalog.configured() and not os.environ.get("MAP_DATA_PATH")
+            repository = (PostgresReviewRepository() if use_database
+                          else MemoryReviewRepository(restaurant_exists=_restaurant_in_map))
+            _reviews_state["service"] = ReviewService(repository)
+        return _reviews_state["service"]
 
 
 def _me_response(token):
@@ -163,8 +183,43 @@ class WebHandler(SimpleHTTPRequestHandler):
         except OSError:
             self._send_json(503, {"error": "Accounts are unavailable right now. Is the database running?"})
 
+    def _handle_review_post(self):
+        try:
+            payload = self._read_json()
+            if not isinstance(payload, dict):
+                raise ReviewError("Request must be a JSON object")
+            user = _sessions.get(self._session_token())
+            service = _reviews()
+            if user and hasattr(service.repository, "remember_username"):
+                service.repository.remember_username(user["id"], user["username"])
+            if self.path == "/api/reviews/save":
+                response = service.save(payload.get("restaurant_id"), user,
+                                        payload.get("rating"), payload.get("comment"))
+            elif self.path == "/api/reviews/delete":
+                response = service.delete(payload.get("restaurant_id"), user)
+            else:
+                self._send_json(404, {"error": "Not found"})
+                return
+            self._send_json(200, response)
+        except ReviewError as error:
+            self._send_json(error.status, {"error": str(error)})
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "Request must be JSON"})
+        except (OSError, sqlite3.Error):
+            self._send_json(503, {"error": "Reviews are unavailable right now. Please try again."})
+
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/reviews":
+            try:
+                user = _sessions.get(self._session_token())
+                restaurant_id = parse_qs(url.query).get("restaurant_id", [None])[0]
+                self._send_json(200, _reviews().list(restaurant_id, user))
+            except ReviewError as error:
+                self._send_json(error.status, {"error": str(error)})
+            except (OSError, sqlite3.Error):
+                self._send_json(503, {"error": "Reviews are unavailable right now. Please try again."})
+            return
         if url.path.startswith('/api/manage/'):
             if urlsplit('http://' + self.headers.get('Host', '')).hostname not in {'localhost', '127.0.0.1', '::1'}:
                 self._send_json(403, {'error': 'Use the local restaurant editor.'})
@@ -225,6 +280,9 @@ class WebHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        if self.path.startswith("/api/reviews/"):
+            self._handle_review_post()
+            return
         if self.path.startswith("/api/auth/"):
             self._handle_auth_post()
             return
