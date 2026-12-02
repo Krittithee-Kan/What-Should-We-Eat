@@ -48,3 +48,7 @@ Settings expected: guest Log in remains beside the gear; authenticated Logout is
 - Settings gear preserves guest Log in beside it and puts authenticated Logout last. Real 3D pitch/building visibility and area labels, keyboard/Tab/outside dismissal, Escape preserving selected restaurant, switches before map initialization, reduced motion and 320/390/820/1440 layouts passed. Authentication/logout endpoints were mocked for those browser checks; no live account was modified. No page errors.
 - Final `.venv/bin/python -m pytest -q`: 251 passed in 0.83s. JavaScript syntax and git whitespace checks passed.
 - Detailed artifacts: `../restaurant-dataset/next-release/collections/2026-12-02-italian-menu-fill-07/`.
+
+Smaller Settings expected: both switch labels and Logout render at 13px; 44px minimum touch targets and dropdown fit remain intact; existing tests pass.
+
+Smaller Settings actual: pytest passed (251 tests). Browser checks at 390px and 1440px confirmed 13px labels and Logout, 48px switch targets, a 44px Logout target, and a dropdown inside the viewport with no JavaScript errors. An initial bounds assertion ran during layout motion and failed; the repeat waited for fonts and settled layout and passed at both widths. `git diff --check` passed.

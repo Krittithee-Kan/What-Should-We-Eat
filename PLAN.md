@@ -219,3 +219,7 @@ Scope update: also fill previously menu-empty branches. Current repository alrea
 ### Settings dropdown
 
 Use an accessible gear icon beside the current account/login position. Place existing 3D and Show labels actions in a dropdown as on/off switches, with Logout last for authenticated users. Guests retain Log in in its current position next to the gear. Preserve existing map/auth logic and appearance. Support keyboard focus, Escape and outside-click dismissal; test desktop/mobile and guest/auth states.
+
+### Smaller Settings text
+
+Reduce Settings dropdown action text from 14px to 13px, including an explicit matching Logout size. Keep existing controls and touch targets. Verify computed text sizes and mobile/desktop layout, then run pytest and push the focused change.
