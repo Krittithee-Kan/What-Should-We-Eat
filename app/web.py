@@ -97,12 +97,18 @@ def _restaurant_in_map(restaurant_id):
     return restaurant_id in map_service().catalog.rows
 
 
+def _restaurant_name_in_map(restaurant_id):
+    row = map_service().catalog.rows.get(restaurant_id)
+    return row.get("name") if row else None
+
+
 def _reviews():
     with _auth_lock:
         if _reviews_state["service"] is None:
             use_database = postgres_catalog.configured() and not os.environ.get("MAP_DATA_PATH")
             repository = (PostgresReviewRepository() if use_database
-                          else MemoryReviewRepository(restaurant_exists=_restaurant_in_map))
+                          else MemoryReviewRepository(restaurant_exists=_restaurant_in_map,
+                                                      restaurant_name=_restaurant_name_in_map))
             _reviews_state["service"] = ReviewService(repository)
         return _reviews_state["service"]
 
@@ -210,6 +216,14 @@ class WebHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/reviews/mine":
+            try:
+                self._send_json(200, _reviews().mine(_sessions.get(self._session_token())))
+            except ReviewError as error:
+                self._send_json(error.status, {"error": str(error)})
+            except (OSError, sqlite3.Error):
+                self._send_json(503, {"error": "Reviews are unavailable right now. Please try again."})
+            return
         if url.path == "/api/reviews":
             try:
                 user = _sessions.get(self._session_token())

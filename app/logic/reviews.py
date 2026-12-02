@@ -76,6 +76,26 @@ class ReviewService:
         restaurant_id = clean_restaurant_id(restaurant_id)
         return summarize(self.repository.list_for(restaurant_id), viewer)
 
+    def mine(self, user):
+        if not user:
+            raise LoginRequiredError("Please log in to see your reviews.")
+        rows = sorted(self.repository.list_by_user(user["id"]),
+                      key=lambda row: row["updated_at"], reverse=True)
+        reviews = [
+            {
+                "restaurant_id": row["restaurant_id"],
+                "restaurant_name": row.get("restaurant_name") or "Restaurant no longer listed",
+                "branch_name": row.get("branch_name"),
+                "available": bool(row.get("available")),
+                "rating": row["rating"],
+                "comment": row["comment"],
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        ]
+        return {"username": user["username"], "count": len(reviews), "reviews": reviews}
+
     def save(self, restaurant_id, user, rating, comment):
         if not user:
             raise LoginRequiredError("Please log in to leave a review.")

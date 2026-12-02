@@ -6,8 +6,10 @@ from datetime import datetime, timezone
 class MemoryReviewRepository:
     persistent = False
 
-    def __init__(self, restaurant_exists=lambda restaurant_id: True, usernames=None):
+    def __init__(self, restaurant_exists=lambda restaurant_id: True, usernames=None,
+                 restaurant_name=lambda restaurant_id: None):
         self._restaurant_exists = restaurant_exists
+        self._restaurant_name = restaurant_name
         self._usernames = usernames or {}
         self._reviews = {}
         self._lock = threading.Lock()
@@ -19,6 +21,18 @@ class MemoryReviewRepository:
         with self._lock:
             return [dict(review, username=self._usernames.get(review["user_id"], "user"))
                     for (rid, _), review in self._reviews.items() if rid == restaurant_id]
+
+    def list_by_user(self, user_id):
+        with self._lock:
+            mine = [(rid, dict(review)) for (rid, uid), review in self._reviews.items() if uid == user_id]
+        rows = []
+        for restaurant_id, review in mine:
+            exists = self._restaurant_exists(restaurant_id)
+            rows.append({"restaurant_id": restaurant_id, "restaurant_name": self._restaurant_name(restaurant_id),
+                         "branch_name": None, "available": exists, "rating": review["rating"],
+                         "comment": review["comment"], "created_at": review["created_at"],
+                         "updated_at": review["updated_at"]})
+        return sorted(rows, key=lambda row: row["updated_at"], reverse=True)
 
     def upsert(self, restaurant_id, user_id, rating, comment):
         if not self._restaurant_exists(restaurant_id):

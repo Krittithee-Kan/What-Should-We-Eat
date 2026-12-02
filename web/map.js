@@ -378,5 +378,6 @@ window.addEventListener('restaurant-catalog-updated',async()=>{
     createChips(state.data.cuisine_choices,state.cuisines,'cuisine-chips');createChips(state.data.dish_type_choices,state.dishTypes,'category-chips');
     createChips(state.data.area_choices,state.areas,'area-chips');
     initMap();await refresh();locate();
+    const linked=new URLSearchParams(location.search).get('restaurant');if(linked)select(linked);
   }catch(error){if(!state.data)$('catalog-stats').textContent='Catalog totals unavailable';$('count').textContent='Catalog unavailable';$('restaurant-list').replaceChildren(element('p',error.message,'empty'));message('Restaurant data is temporarily unavailable. Please try again.');}
 })();

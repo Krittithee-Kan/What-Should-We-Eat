@@ -34,6 +34,16 @@ saved AS (
 SELECT json_build_object('saved', count(*) > 0) FROM saved;
 """
 
+BY_USER_SQL = PAYLOAD + """
+SELECT coalesce(json_agg(json_build_object(
+  'restaurant_id', r.restaurant_id, 'restaurant_name', a.name, 'branch_name', a.branch_name,
+  'available', a.id IS NOT NULL, 'rating', r.rating, 'comment', r.comment,
+  'created_at', r.created_at, 'updated_at', r.updated_at) ORDER BY r.updated_at DESC), '[]'::json)
+FROM public.restaurant_reviews r
+LEFT JOIN public.app_restaurants a ON a.id = r.restaurant_id, p
+WHERE r.user_id = (p.v->>'user_id')::bigint;
+"""
+
 DELETE_SQL = PAYLOAD + """,
 removed AS (
   DELETE FROM public.restaurant_reviews r USING p
@@ -65,6 +75,12 @@ class PostgresReviewRepository:
 
     def list_for(self, restaurant_id):
         rows = self._answer(LIST_SQL, {"restaurant_id": restaurant_id})
+        if not isinstance(rows, list):
+            raise OSError("Review database returned an unexpected answer.")
+        return rows
+
+    def list_by_user(self, user_id):
+        rows = self._answer(BY_USER_SQL, {"user_id": user_id})
         if not isinstance(rows, list):
             raise OSError("Review database returned an unexpected answer.")
         return rows

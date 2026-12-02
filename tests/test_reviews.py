@@ -141,3 +141,55 @@ def test_postgres_upsert_reports_unknown_restaurant_as_not_saved():
 def test_postgres_unexpected_output_is_a_service_error():
     with pytest.raises(OSError):
         PostgresReviewRepository(FakeDatabase("oops")).list_for("r1")
+
+
+def make_named_service():
+    names = {"r1": "Baan Khun Mon Noodles", "r2": "Aroi Rim Rang"}
+    listed = {"r1", "r2"}
+    repository = MemoryReviewRepository(restaurant_exists=lambda rid: rid in listed,
+                                        usernames={1: "krit", 2: "napat"},
+                                        restaurant_name=lambda rid: names.get(rid) if rid in listed else None)
+    return ReviewService(repository), listed
+
+
+def test_my_reviews_need_a_login():
+    service, _ = make_named_service()
+    with pytest.raises(LoginRequiredError):
+        service.mine(None)
+
+
+def test_my_reviews_list_every_restaurant_i_reviewed_newest_first():
+    service, _ = make_named_service()
+    service.save("r1", KRIT, 5, "Great")
+    service.save("r2", KRIT, 3, None)
+    service.save("r1", NAPAT, 1, "Not for me")
+    mine = service.mine(KRIT)
+    assert mine["count"] == 2
+    assert [review["restaurant_name"] for review in mine["reviews"]] == ["Aroi Rim Rang", "Baan Khun Mon Noodles"]
+    assert [review["rating"] for review in mine["reviews"]] == [3, 5]
+    assert all(review["available"] for review in mine["reviews"])
+
+
+def test_editing_from_my_reviews_updates_the_same_review():
+    service, _ = make_named_service()
+    service.save("r1", KRIT, 5, "Great")
+    service.save("r1", KRIT, 2, "Changed")
+    mine = service.mine(KRIT)
+    assert mine["count"] == 1
+    assert (mine["reviews"][0]["rating"], mine["reviews"][0]["comment"]) == (2, "Changed")
+
+
+def test_review_of_a_removed_restaurant_is_shown_but_marked_unavailable():
+    service, listed = make_named_service()
+    service.save("r1", KRIT, 4, None)
+    listed.discard("r1")
+    review = service.mine(KRIT)["reviews"][0]
+    assert review["available"] is False
+    assert review["restaurant_name"] == "Restaurant no longer listed"
+
+
+def test_postgres_my_reviews_uses_only_the_user_id():
+    database = FakeDatabase("[]")
+    assert PostgresReviewRepository(database).list_by_user(7) == []
+    encoded = database.scripts[0].splitlines()[0].split("'")[1]
+    assert json.loads(bytes.fromhex(encoded).decode("utf-8")) == {"user_id": 7}

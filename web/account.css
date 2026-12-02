@@ -22,3 +22,5 @@
 #settings-logout{width:100%;min-height:44px;border-color:transparent;text-align:left;color:var(--rose);font-size:13px}
 @media(prefers-reduced-motion:reduce){.switch-track,.switch-track::after{transition:none}}
 @media(max-width:700px){.header-right{gap:10px}.header-right .catalog-stats{display:none}.account .account-name{display:none}}
+.settings-link{display:flex;align-items:center;width:100%;min-height:44px;padding:9px 13px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+.settings-link:hover{background:var(--soft);color:var(--rose)}
