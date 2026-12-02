@@ -1,5 +1,13 @@
 # Implementation plan
 
+## 2026-12-02 — Header catalog totals
+Show the active catalog's restaurant and branch menu totals beside the site
+title. Count all branch menu items in Python, including unknown prices, independently
+of picker eligibility and filters. Reuse bootstrap, preserve the existing visual
+style, wrap the summary below the title on mobile, and show loading/unavailable
+states without presenting missing data as zero. Run existing pytest and verify
+live totals and desktop/mobile rendering.
+
 ## First workflow
 A user adds a few restaurants, closes and reopens the app, chooses filters (price and food type), presses Choose, and sees one restaurant that matches all the filters — or a clear "no match" message.
 
@@ -43,3 +51,118 @@ A user adds a few restaurants, closes and reopens the app, chooses filters (pric
   gray slider, pink/yellow action buttons and native scrolling.
 - 2026-11-26 — Tests revision due to a new better sample data. Changed one rule about the invalid price of 0 in `README.md` as we now accept price of 0 as a valid one.
 - 2026-11-26 — 4 tests are created, checked, polished, re-checked, and confirmed: `test_filter.py`, `test_pick.py`, `test_validate.py`, and `test_storage.py`. (`test_sample_restaurants.py` and `EVIDENCE.md` have been updated for the new sample data and tests).
+
+## 2026-12-02 — Local 3D restaurant explorer
+
+User-authorized scope: a working map scaffold with replaceable sample data;
+Python owns filtering, random choice, local road routing and distance-based ETA.
+Keep the existing picker/manage workflow. Add an integrated Explore map page,
+MapLibre/OpenFreeMap 3D buildings, location/manual origin, synchronized map/list,
+travel modes, and Google Maps handoff. Bundle an attributed OSM road extract;
+no paid APIs, accounts, keys, or routing-service dependency. Label all demo menus.
+Document JSON/SQLite adapters and routing limitations; verify Python and browser
+flows, mobile layout, stale-request cancellation, and unavailable-resource states.
+
+## 2026-12-02 — Bring the dish wheel into the map
+Restore the original multi-select Cuisine / Dish type chips and Spin my matches /
+Surprise me actions in the map sidebar. Reuse Python dish matching and selection:
+Spin uniformly selects a matching dish; Surprise selects a restaurant then dish
+from the full eligible catalog, ignoring filters. Animate the wheel, reveal the
+meal, then select/highlight and zoom to its restaurant. Preserve the map design,
+route previews, and unknown-data safeguards. Test single-dish eligibility,
+surprise distribution, stale animation cancellation and desktop/mobile flows.
+
+## 2026-12-02 — Emphasize random discovery
+Remove the map sidebar restaurant/dish search field as requested. Keep the
+existing budget, Cuisine, Dish type and random actions. Verify the served page
+and run the required existing tests.
+
+## 2026-12-02 — Consistent extra filters and clear route start
+Use a numeric distance input and the existing chip styling for campus, area and
+verified options. Preserve filter payloads and reset behavior. Make the route
+start requirement explicit and offer current location directly in the starting
+point panel, without requesting GPS until the user clicks.
+
+Remove the requested dataset banner and Filters toggle. Keep filters visible at
+all viewport sizes; retain demo identification on actual demo meal results.
+
+## 2026-12-02 — Location pin and filter-driven emphasis
+User replaces route previews with current-location display and a direct Google
+Maps handoff. Remove route/mode/manual-start UI and route endpoint from the app.
+Keep the 3D map and wheel. Python reports whether any real filter is active;
+unfiltered restaurants are muted, filtered matches are prominent, and a selected
+or spun restaurant gets a distinct highlight and camera zoom. Location alone is
+not a filter. Preserve the extra-filter styling and requested banner removals.
+
+Replace campus/neighborhood with the eight requested multi-select area groups.
+Remove open-now, vegetarian and halal filter controls. Area membership comes
+from explicit catalog assignments or existing location metadata; unassigned
+records within the validated radius use the documented other-area fallback.
+
+## 2026-12-02 — Map becomes home
+Serve the map/wheel UI at `/`. Retire the old picker page; redirect the previous
+map URL to home. Header contains only What Should We Eat?; remove navigation,
+monogram, tagline and theme button. Verify root and old map URL.
+
+## 2026-12-02 — English interface copy
+Translate the area heading, eight area choices and user-location label into
+English. Preserve stable area IDs, Thai source matching and restaurant/menu names.
+
+## 2026-12-02 — Visible restaurant locations before filtering
+Keep all unfiltered catalog points visible with readable neutral pins, category
+marks and zoom-appropriate labels. Reserve accent colors/larger pins for matches
+after a filter is selected. Reset restores all neutral locations.
+
+## 2026-12-02 — Clean restaurant details
+Remove Source/View menu actions and unknown-data placeholders. List all supplied
+restaurant menus directly with known prices. Hide the empty menu section; keep
+source attribution in data and map attribution intact.
+
+## 2026-12-02 — Request location on entry
+Request browser geolocation once after initializing the home page. Keep Use my
+location enabled while permission is pending and after denial/error for retries.
+Ignore superseded callbacks; no continuous tracking or blocking the picker.
+
+## 2026-12-02 — Docker restaurant database
+Add an isolated PostgreSQL Docker Compose service with persistent storage and a localhost port. Keep application logic and saved/restaurants.json unchanged. Import only the accepted real-release map restaurants and accepted branch menus; never seed from map_demo.json or sample menus. Provide normalized parent locations, restaurants, menu items, the requested cuisine/dish-type values, a lean application view and a database-computed campus distance. Keep source provenance internal. Add standard-library management commands for setup, idempotent imports, status and backups. Verify database constraints, authenticated access, restart persistence, backup restoration and the existing Python suite.
+
+## 2026-12-02 — App identity icon
+Create an original compact plate/question-mark SVG in the existing rose palette.
+Place it directly before the title as requested; reuse it as the browser icon
+and export a touch icon. Check small-size legibility and mobile title fit.
+
+## 2026-12-02 — Softer icon and location-centered reset
+Refine the icon into a pastel meal wheel on a plate. Reset view centers the
+current user position when available, otherwise the verified campus center,
+and clears previous camera padding.
+
+## 2026-12-02 — Connect the map to the Docker database
+User explicitly authorizes connecting the existing application now and adding data later. Read the PostgreSQL catalog through the read-only application role using psql in the local Docker container, retaining the repository's dependency-free Python runtime. Auto-select the configured project database when no explicit file catalog is selected; refresh the server catalog on a short cache interval and never fall back to demo data on database failure. Preserve the existing filter/pick contracts. Display parent place names, clear missing-menu states and campus-center distance. Keep audit/contact/floor fields out of the lean database UI. Verify the database-backed API, empty-menu behavior, refresh and failure handling, then restart this project's local web server.
+
+### Restore the user's real ZIP catalog
+Use the explicitly requested v1.11-real ZIP as a preserved database source.
+Archive all original rows privately, keep existing verified coordinate mappings,
+and activate only reviewed English menu/price pairs linked to the correct local
+restaurant. Preserve source_listed status, unknown current price/date/channel,
+and the original ZIP price in audit history when correcting transcription errors.
+Do not turn the 266 legacy price rows into a claim of current verification.
+
+### Bulk ZIP menus at the user's explicit request
+Import every existing ZIP menu without further web/source verification. Retain
+source-listed/unpriced status and known corrections; do not fabricate prices.
+Keep a complete English normalized ZIP menu catalog with original rows in audit.
+Expose menus through existing mapped identities; store brand scope explicitly
+and keep unmatched restaurants separate without inventing coordinates. Translate
+Thai dish labels as translations, not official English merchant names.
+
+### 2026-12-02 — Broader restaurant and menu collection
+Collect in parallel by Central/Lotus, campus/frontage and neighboring areas at the user's request. Reuse saved evidence and stable IDs; link additional ZIP identities without rechecking their menus. Import only source-backed, deduplicated restaurants within 10 km and factual branch menus through a separate collection namespace. Preserve raw evidence, translations, channel/scope and price qualifiers. Back up before each atomic import, retain original datasets, and verify counts, constraints, repeat-import behavior and live filtering/picking.
+
+### 2026-12-02 — Expansion collection 02
+Continue from 289 mapped restaurants using three parallel geographic collectors and a root review/import pass. Prioritize menu and exact-price coverage for distinct restaurants, including existing empty records. Reuse saved evidence, preserve prior datasets and known holds, and import reviewed checkpoints into collection-2026-12-02-expansion-02 after backup. Check duplicates, scope/radius, actual inspection dates, null prices and provenance. Verify repeat imports and live browser filtering/picking.
+
+### 2026-12-02 — Explicit area classification
+Classify every mapped restaurant into the eight user-requested discovery areas using source location evidence. Add explicit database area assignments, preserve source records and menu evidence, and verify each area filter and picker through the live app.
+
+### 2026-12-02 — Complete area coverage
+Fill all eight requested area categories, prioritizing the empty MLC/SH and Salaya Market/railway station groups. Parallel collectors cover canteens, market/station and existing Other-area refinements. Root reviews identities, adds menu coverage across areas, backs up and imports separate expansion-03 collections and complete area assignments.
