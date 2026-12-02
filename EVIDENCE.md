@@ -2,6 +2,22 @@
 
 ## Verification
 
+### Restaurant additions verification (2026-12-02)
+
+- The sample list contains 206 restaurants and 1,800 dishes: six new
+  distinct restaurants with IDs r201–r206 and 16 priced menu items.
+- New names and menu text remain English; every new restaurant has a source
+  comment, and no menu item or price is added without a source listing it.
+- Italian cuisine is accepted by validation and receives the default `Italian`
+  label; existing categories remain unchanged.
+- Final `uv run --with pytest pytest -q` — 101 passed.
+- `git diff --check` — passed.
+- An initial test run exposed that empty-menu sample entries violate the
+  existing sample-data contract and that picker tests assumed 200 entries.
+  Those menu-less candidates were excluded, and picker expectations now scale
+  with the dataset size; the final suite passes.
+- Correction/Behavior Check: The Bitter Coffee Sweet Milk salad’s cited 35-baht price is from a 2016 review, so it may not reflect today’s price.
+
 Price-range acceptance criteria: blank bounds mean unrestricted prices;
 one-sided bounds and inclusive per-dish comparisons work with other filters.
 Invalid bounds return an inline error and prevent filtered spin. Reset clears
@@ -14,7 +30,7 @@ No browser JavaScript errors occurred in the completed interaction check.
 
 ### Data and Python logic
 
-- Sample data contains 200 restaurants and 1,784 English-named dishes.
+- Sample data contains 206 restaurants and 1,800 English-named dishes.
 - The 15 supported categories match `app/constants.py`.
 - Five focused filter tests cover empty filters, inclusive price, cuisine,
   category, combined same-dish matching and no-match behaviour.
