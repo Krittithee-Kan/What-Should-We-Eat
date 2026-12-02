@@ -52,3 +52,16 @@ Settings expected: guest Log in remains beside the gear; authenticated Logout is
 Smaller Settings expected: both switch labels and Logout render at 13px; 44px minimum touch targets and dropdown fit remain intact; existing tests pass.
 
 Smaller Settings actual: pytest passed (251 tests). Browser checks at 390px and 1440px confirmed 13px labels and Logout, 48px switch targets, a 44px Logout target, and a dropdown inside the viewport with no JavaScript errors. An initial bounds assertion ran during layout motion and failed; the repeat waited for fonts and settled layout and passed at both widths. `git diff --check` passed.
+
+### Settings location retry — expected
+
+Settings exposes Use my location for guests and signed-in users. The action calls the existing geolocation flow, reflects pending state, updates the location on success and gives actionable denied/unavailable feedback. Selecting an area cancels stale location results. Existing switches, account links, layout and pytest remain functional. No real user location or account mutations are needed for browser checks.
+
+Spinny favicon expected: all three pages declare the existing 128px transparent Spinny PNG and serve it successfully; location flow and existing controls still pass browser checks.
+
+### Settings location retry and Spinny favicon — actual
+
+- Chromium checks passed at 1440px (guest) and 390px (mock signed-in user), using simulated geolocation: denial, retry, pending/disabled feedback, success marker, timeout recovery, keyboard activation and focus return, and ignoring a stale GPS result after area navigation. Both existing switches and authenticated-only Logout remain functional; no panel overflow or JavaScript errors. Button target is at least 44px. Screenshots and harness are in `/tmp/wswe-settings-location-*`.
+- All three HTML pages reference the existing transparent 128×128 Spinny PNG. Served icon bytes match the source asset. Original icon files and header logo remain unchanged.
+- `.venv/bin/python -m pytest -q`: 314 passed in 0.95s. JavaScript syntax and `git diff --check` passed.
+- Synced main through 31cfc29. Backed up the database, applied its existing report_schema.sql and restarted the current Python app. Reviews and reports endpoints both return HTTP 200; catalog remains 470 restaurants and 2,188 branch menus. No account/review/report content was created by these checks.

@@ -229,7 +229,7 @@ function goToArea() {
   const area=state.data?.area_views?.find(area=>area.value===value);
   if(!area || !state.map){message('The map is unavailable. You can still browse restaurants.');return;}
   // A late GPS result must not move the camera away from the selected area.
-  state.locationVersion++;$('location').setAttribute('aria-busy','false');
+  state.locationVersion++;setLocationBusy(false);
   message('');
   state.map.fitBounds(area.bounds,{padding:{top:100,bottom:65,left:35,right:55},
     maxZoom:16.5,pitch:state.threeD?55:0,bearing:0,duration:reducedMotion?0:850});
@@ -331,17 +331,24 @@ function drawAccuracy() {
   const coordinates=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;coordinates.push([origin.longitude+Math.cos(a)*origin.accuracy/(111320*Math.cos(origin.latitude*Math.PI/180)),origin.latitude+Math.sin(a)*origin.accuracy/111320]);}
   state.map.getSource('accuracy')?.setData({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[coordinates]}});
 }
+function setLocationBusy(busy) {
+  $('location').setAttribute('aria-busy',String(busy));
+  const button=$('settings-location');
+  button.disabled=busy;
+  button.setAttribute('aria-busy',String(busy));
+  button.textContent=busy?'Finding your location…':'Use my location';
+}
 function locate() {
   if(!navigator.geolocation){message('Your location is unavailable in this browser. You can still browse and open Google Maps.');return;}
   const version=++state.locationVersion;
-  $('location').setAttribute('aria-busy','true');message('Allow location in your browser prompt, or select My location in the area menu to try again.');
+  setLocationBusy(true);message('Allow location in your browser prompt. You can retry with Use my location in Settings.');
   navigator.geolocation.getCurrentPosition(position=>{
     if(version!==state.locationVersion)return;
-    $('location').setAttribute('aria-busy','false');message('');
+    setLocationBusy(false);message('');
     setLocation({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});
   },error=>{
     if(version!==state.locationVersion)return;
-    $('location').setAttribute('aria-busy','false');message(error.code===1?'Location permission denied. Allow location in your browser settings, then select My location in the area menu. You can still spin.':'Could not find your location. Try My location in the area menu again.');
+    setLocationBusy(false);message(error.code===1?'Location permission denied. Allow location for this site in your browser settings, then choose Use my location in Settings. You can still spin.':'Could not find your location. Try Use my location in Settings again.');
   },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
 function toggleSheet(){const collapsed=$('detail').classList.toggle('collapsed');$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}
@@ -351,6 +358,10 @@ $('filters').addEventListener('input',()=>{invalidate();clearTimeout(debounce);d
 $('filters').addEventListener('reset',()=>{clearTimeout(debounce);state.cuisines.clear();state.dishTypes.clear();state.areas.clear();createChips(state.data.cuisine_choices,state.cuisines,'cuisine-chips');createChips(state.data.dish_type_choices,state.dishTypes,'category-chips');createChips(state.data.area_choices,state.areas,'area-chips');setTimeout(refresh,0);});
 $('random').onclick=()=>spinDish(false);$('surprise').onclick=()=>spinDish(true);$('close-detail').onclick=clearSelection;$('close-group').onclick=()=>$('group-panel').hidden=true;
 $('location').onchange=goToArea;$('reset-view').onclick=()=>{ $('location').value='';state.map?.easeTo({center:[(state.origin||state.data.center).longitude,(state.origin||state.data.center).latitude],zoom:state.origin?15:14.5,pitch:state.threeD?55:0,bearing:-18,padding:{top:0,bottom:0,left:0,right:0},duration:reducedMotion?0:700});};
+$('settings-location').addEventListener('click',()=>{
+  locate();
+  if(innerWidth<=700)$('map-area').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});
+});
 $('buildings').onclick=()=>{state.threeD=!state.threeD;$('buildings').querySelector('.switch-status').textContent=state.threeD?'ON':'OFF';$('buildings').setAttribute('aria-checked',String(state.threeD));if(state.ready && state.map.getLayer('buildings-3d'))state.map.setLayoutProperty('buildings-3d','visibility',state.threeD?'visible':'none');state.map?.easeTo({pitch:state.threeD?55:0,duration:reducedMotion?0:500});};
 $('toggle-area-labels').onclick=()=>{state.areaLabelsVisible=!state.areaLabelsVisible;$('toggle-area-labels').querySelector('.switch-status').textContent=state.areaLabelsVisible?'ON':'OFF';$('toggle-area-labels').setAttribute('aria-checked',String(state.areaLabelsVisible));updateAreaLabels();};
 $('sheet-expand').onclick=toggleSheet;let touchY=null;$('sheet-grip').addEventListener('touchstart',event=>touchY=event.touches[0].clientY,{passive:true});$('sheet-grip').addEventListener('touchend',event=>{if(touchY!==null && Math.abs(event.changedTouches[0].clientY-touchY)>40){const collapsed=event.changedTouches[0].clientY>touchY;$('detail').classList.toggle('collapsed',collapsed);$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}touchY=null;},{passive:true});

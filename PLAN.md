@@ -223,3 +223,9 @@ Use an accessible gear icon beside the current account/login position. Place exi
 ### Smaller Settings text
 
 Reduce Settings dropdown action text from 14px to 13px, including an explicit matching Logout size. Keep existing controls and touch targets. Verify computed text sizes and mobile/desktop layout, then run pytest and push the focused change.
+
+### Settings location retry — 2026-12-03
+
+Add a guest-accessible Use my location action beneath the existing Settings switches. Reuse the map's geolocation handler, close the panel with focus returned to its trigger, and show pending/error feedback. Explain browser permission recovery when denied. Preserve area navigation, account links and Logout order. Verify success, denial, retry, stale callbacks, mobile layout and pytest before pushing. Sync the latest main first and apply its report schema after backup so the running app matches the pulled code.
+
+Scope addition: use the existing transparent Spinny default PNG as the browser favicon on the map, login and My reviews pages, as requested. Preserve the header logo and original icon files. Verify icon URLs, dimensions and served image content without generating a replacement mascot.
