@@ -6,7 +6,11 @@ from app.sample.restaurants import SAMPLE_RESTAURANTS
 
 @pytest.mark.parametrize(
     ("random_number", "expected_index"),
-    [(0, 0), (0.5, 100), (0.999999, 199)],
+    [
+        (0, 0),
+        (0.5, len(SAMPLE_RESTAURANTS) // 2),
+        (0.999999, len(SAMPLE_RESTAURANTS) - 1),
+    ],
 )
 def test_pick_restaurant_selects_deterministic_sample_positions(
     random_number, expected_index
