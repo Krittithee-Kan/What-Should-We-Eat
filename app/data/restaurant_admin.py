@@ -33,7 +33,7 @@ def query(statement):
             ['docker', 'exec', '-i', '-e', 'PGPASSWORD', postgres_catalog.CONTAINER,
              'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
              '-U', 'wswe_owner', '-d', DATABASE, '-Atq'],
-            input=statement, text=True, capture_output=True, timeout=20, check=False,
+            input=statement, text=True, encoding='utf-8', capture_output=True, timeout=20, check=False,
             env={**os.environ, 'PGPASSWORD': password})
         if response.returncode:
             raise ValueError()

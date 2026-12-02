@@ -30,7 +30,7 @@ def load_rows():
             ['docker', 'exec', '-i', '-e', 'PGPASSWORD', CONTAINER,
              'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
              '-U', 'wswe_app', '-d', DATABASE, '-Atq'],
-            input=QUERY, text=True, capture_output=True, timeout=10,
+            input=QUERY, text=True, encoding='utf-8', capture_output=True, timeout=10,
             env={**os.environ, 'PGPASSWORD': password}, check=False)
         if result.returncode:
             raise ValueError('Database query failed')

@@ -57,7 +57,7 @@ def compose(*args, input=None, binary=False, extra_env=None):
     command = ['docker', 'compose', '--env-file', str(ENV), '-f',
                str(ROOT / 'compose.database.yaml'), *args]
     result = subprocess.run(command, input=input, capture_output=True,
-                            text=not binary, cwd=ROOT,
+                            text=not binary, encoding=None if binary else 'utf-8', cwd=ROOT,
                             env={**os.environ, **(extra_env or {})})
     if result.returncode:
         error = result.stderr.decode(errors='replace') if binary else result.stderr

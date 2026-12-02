@@ -59,7 +59,7 @@ def run_with_docker(script):
             ["docker", "exec", "-i", "-e", "PGPASSWORD", CONTAINER,
              "psql", "-X", "-v", "ON_ERROR_STOP=1", "-h", "127.0.0.1",
              "-U", "wswe_app", "-d", "what_should_we_eat", "-Atq"],
-            input=script, text=True, capture_output=True, timeout=10,
+            input=script, text=True, encoding="utf-8", capture_output=True, timeout=10,
             env={**os.environ, "PGPASSWORD": password}, check=False)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         raise OSError("Account database is unavailable.") from None
