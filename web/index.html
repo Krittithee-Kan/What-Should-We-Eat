@@ -6,13 +6,16 @@
 <link rel="icon" href="/icons/what-should-we-eat.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png?v=2" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" sizes="180x180">
-<link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=9">
-<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=13"></script>
+<link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=9"><link rel="stylesheet" href="/account.css?v=1">
+<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=13"></script><script defer src="/account.js?v=1"></script>
 </head>
 <body>
 <header class="header">
   <a href="/" class="brand"><img class="brand-icon" src="/icons/what-should-we-eat.svg?v=2" width="40" height="40" alt=""><span>What Should We Eat?</span></a>
-  <div class="catalog-stats" id="catalog-stats" role="status" aria-atomic="true" title="Total restaurants and branch menu items in the catalog, including menus without prices.">Loading catalog totals…</div>
+  <div class="header-right">
+    <div class="catalog-stats" id="catalog-stats" role="status" aria-atomic="true" title="Total restaurants and branch menu items in the catalog, including menus without prices.">Loading catalog totals…</div>
+    <div class="account" id="account" aria-label="Account"></div>
+  </div>
 </header>
 <main class="explorer">
 <aside class="sidebar" aria-label="Find restaurants">

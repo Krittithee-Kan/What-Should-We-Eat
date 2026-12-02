@@ -5,6 +5,7 @@ import os
 import random
 import sqlite3
 import threading
+from http.cookies import CookieError, SimpleCookie
 from urllib.parse import urlsplit, parse_qs
 from app.map.service import service as map_service
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -25,6 +26,11 @@ from app.logic.web import (
     surprise_response,
 )
 from app.logic.price_range import PriceRangeError
+from app.auth.accounts import AccountError, AccountService
+from app.auth.memory_users import MemoryUserRepository
+from app.auth.sessions import COOKIE_NAME, SESSION_SECONDS, SessionStore
+from app.data import postgres_catalog
+from app.data.postgres_users import PostgresUserRepository
 
 
 WEB_ROOT = Path(__file__).resolve().parents[1] / "web"
@@ -56,6 +62,36 @@ def _add_response(payload):
         return 200, {"added": updated[-1]["id"], "name": updated[-1]["name"]}
 
 
+_auth = {"accounts": None}
+_auth_lock = threading.Lock()
+_sessions = SessionStore()
+
+
+def _accounts():
+    with _auth_lock:
+        if _auth["accounts"] is None:
+            repository = (PostgresUserRepository() if postgres_catalog.configured()
+                          else MemoryUserRepository())
+            _auth["accounts"] = AccountService(repository)
+        return _auth["accounts"]
+
+
+def _session_cookie(token):
+    return (f"{COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; "
+            f"Max-Age={SESSION_SECONDS}")
+
+
+def _expired_cookie():
+    return f"{COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+
+
+def _me_response(token):
+    return {
+        "user": _sessions.get(token),
+        "accounts_saved": _accounts().repository.persistent,
+    }
+
+
 def _delete_response(payload):
     restaurant_id = payload.get("id")
     if not isinstance(restaurant_id, str):
@@ -74,12 +110,14 @@ class WebHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_ROOT), **kwargs)
 
-    def _send_json(self, status, payload):
+    def _send_json(self, status, payload, cookie=None):
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(content)
 
@@ -89,8 +127,48 @@ class WebHandler(SimpleHTTPRequestHandler):
             return {}
         return json.loads(self.rfile.read(content_length).decode("utf-8"))
 
+    def _session_token(self):
+        try:
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+        except CookieError:
+            return None
+        morsel = cookies.get(COOKIE_NAME)
+        return morsel.value if morsel else None
+
+    def _handle_auth_post(self):
+        try:
+            payload = self._read_json()
+            if not isinstance(payload, dict):
+                raise ValueError("Request must be a JSON object")
+            if self.path == "/api/auth/logout":
+                _sessions.delete(self._session_token())
+                self._send_json(200, {"user": None}, _expired_cookie())
+                return
+            if self.path == "/api/auth/signup":
+                user = _accounts().sign_up(payload.get("username"), payload.get("password"))
+            elif self.path == "/api/auth/login":
+                user = _accounts().log_in(payload.get("username"), payload.get("password"))
+            else:
+                self._send_json(404, {"error": "Not found"})
+                return
+            _sessions.delete(self._session_token())
+            token = _sessions.create(user)
+            self._send_json(200, {"user": user}, _session_cookie(token))
+        except AccountError as error:
+            self._send_json(error.status, {"error": str(error)})
+        except (ValueError, json.JSONDecodeError):
+            self._send_json(400, {"error": "Please send a username and a password."})
+        except OSError:
+            self._send_json(503, {"error": "Accounts are unavailable right now. Is the database running?"})
+
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/auth/me":
+            try:
+                self._send_json(200, _me_response(self._session_token()))
+            except OSError:
+                self._send_json(503, {"error": "Accounts are unavailable right now."})
+            return
         if url.path == "/map.html":
             self.send_response(302)
             self.send_header("Location", "/")
@@ -124,6 +202,9 @@ class WebHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        if self.path.startswith("/api/auth/"):
+            self._handle_auth_post()
+            return
         try:
             payload = self._read_json()
             if self.path.startswith("/api/map/"):
