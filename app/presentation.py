@@ -3,6 +3,7 @@
 CUISINE_LABELS = {
     "thai": "Thai",
     "japanese": "Japanese",
+    "italian": "Italian",
     "chinese": "Chinese",
     "korean": "Korean",
     "western": "Western",

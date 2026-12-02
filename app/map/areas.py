@@ -7,7 +7,7 @@ AREA_CHOICES = [
     ('entrances', 'University frontage & entrances'),
     ('tang_sin', 'Soi Tang Sin & dormitories'),
     ('market_station', 'Salaya Market & railway station'),
-    ('fourth_one', 'The Fourth Salaya & Salaya One'),
+    ('fourth_one', 'The Fourth Salaya'),
     ('central_salaya', 'Central Salaya'),
     ('other', 'Other areas within 10 km'),
 ]
@@ -33,9 +33,9 @@ def groups_for(row, categories):
         groups.append('canteens')
     aliases = {
         'entrances': ('หน้ามหาวิทยาลัย', 'หน้ามหิดล', 'university entrance', 'mahidol gate'),
-        'tang_sin': ('ตั้งสิน', 'tang sin', 'tangsin', 'dormitor', 'หอพัก'),
+        'tang_sin': ('ตั้งสิน', 'tang sin', 'tangsin', 'dormitor', 'หอพัก', 'salaya one', 'salayaone'),
         'market_station': ('ตลาดศาลายา', 'สถานีรถไฟศาลายา', 'salaya market', 'salaya railway', 'salaya station'),
-        'fourth_one': ('the fourth', 'salaya one'),
+        'fourth_one': ('the fourth',),
         'central_salaya': ('central salaya', 'central plaza salaya', 'เซ็นทรัลศาลายา', 'เซ็นทรัล ศาลายา'),
     }
     for key, terms in aliases.items():

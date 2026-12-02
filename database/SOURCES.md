@@ -94,3 +94,17 @@ Menu evidence remains source-listed or unpriced. Historical review and posted
 photo prices are labeled in evidence; notably the single priced canteen entry
 is from 2018-01-13. Known closure/identity conflicts remain in collector hold
 reports. No ZIP price was reverified or promoted to verified-current status.
+
+## Expansion 04 — menu breadth
+
+Batch: `next-release/collections/2026-12-02-expansion-04/`. Fifteen additional identities use saved provider geometry or explicitly approximate market/building locations. Ninety-five menu observations cover 22 restaurants, including seven previously mapped branches with no menus. Sources include branch-specific Wongnai merchant listings, dated reviews and a visually inspected 2024 MUIC GET A menu photograph. Raw text, images, inspection times, names and source dates remain in collector evidence and database audit manifests.
+
+Four A-Yoi 149-baht base items are conservatively classified starting_at because required ingredient choices were not inspected; that classification is explicitly a collector decision. They are excluded from the exact-price picker. KinDeeYouLean prices are branch retailer delivery observations for prepared products, with product brands and warming caveats retained. No brand-wide price is assigned to an unconfirmed branch. Yamazaki and Brek Taek historical dish mentions without prices remain null. MLC/SH stall menus remain a collection gap. Closed or ambiguous candidates remain on hold; no ZIP source was reverified.
+
+## Existing restaurant menu fill 05
+
+`next-release/collections/2026-12-02-menu-fill-05/` adds 74 branch observations across 19 existing empty restaurants, with no new identities. Branch-specific merchant delivery pages supply 40 priced entries; dated reviews, menu-board transcriptions and unpriced dish mentions retain original source dates/text and unknown currentness. Hachiban Lotus's member-menu prices retain unknown channel/date. Guaytiaw Mae historical 2011 menu-board prices remain explicitly historical, and direct campus location text supports its area reassignment. L'Orangerie's exact matching phone identifies the existing business, while differing address numbers/provider pin are recorded as unresolved location evidence; no coordinates changed. Known closure or unresolved branch candidates remain held. Original ZIP evidence was not reverified.
+
+## Existing small-menu fill 06 — 2026-12-02
+
+Imported 275 additional branch menu observations into 59 existing branches with one to five baseline menus. Branch-specific retained evidence was reused first; selected fresh public sources supplement it. 263 exact source-listed amounts and 12 null prices remain current-price unknown, with channels and historical source dates retained. No original ZIP re-verification, restaurant additions, coordinate changes, area changes or brand-row changes. Translation and raw source evidence are preserved in audit. Collector provenance, exclusions and import results: `/Users/blimmy/restaurant-dataset/next-release/collections/2026-12-02-menu-fill-06/README.md`.

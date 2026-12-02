@@ -58,9 +58,10 @@ python -m app.web
 ```
 
 Open `http://localhost:5173`. Without `MAP_DATA_PATH`, the app reads PostgreSQL.
-A new database starts empty; Git does not include the local database, backups,
-credentials or external restaurant release. Obtain the release separately and
-import its accepted base catalog with:
+A new database starts empty. Import the shared **470 restaurants / 2,097 branch
+menus** using [the bundled seed instructions](database/seed/README.md); no external
+release is needed for this snapshot. Credentials, backups and raw source archives
+remain local. For a separate evidence release, import its accepted base catalog with:
 
 ```sh
 python database/manage.py import --release /path/to/next-release

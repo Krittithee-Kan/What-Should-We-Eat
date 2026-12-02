@@ -4,6 +4,11 @@ Updated: 2026-12-02. Keep only important results for the current version; omit
 minor visual changes, repeated checks and superseded implementation history.
 
 ## Verification
+- Published seed restored all 470 restaurants / 2,097 branch menus exactly in an
+  isolated database; repeated imports preserved data and local edits. Salaya One's
+  five restaurants moved to Tang Sin. Snapshot excludes credentials/account data.
+- Current upstream suite: **219 passed** after adding its missing Italian display
+  label (the upstream omission initially caused seven bootstrap failures).
 - `.venv/bin/python -m pytest -q` — **177 passed**.
 - `node --check web/map.js` and `git diff --check` — passed.
 - Recorded Chromium checks passed for budget/cuisine/dish/area filters,

@@ -1,5 +1,10 @@
 # Implementation plan
 
+## Publish active restaurant data (2026-12-02)
+Share a credential-free, restorable SQL snapshot of 470 restaurants and 2,097
+branch menus. Move Salaya One's five restaurants to Tang Sin, keep source/price
+qualifiers, and verify clean-database import, repeat imports and catalog equality.
+
 ## 2026-12-02 — Header catalog totals
 Show the active catalog's restaurant and branch menu totals beside the site
 title. Count all branch menu items in Python, including unknown prices, independently
