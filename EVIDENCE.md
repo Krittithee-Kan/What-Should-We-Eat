@@ -65,3 +65,15 @@ Spinny favicon expected: all three pages declare the existing 128px transparent 
 - All three HTML pages reference the existing transparent 128×128 Spinny PNG. Served icon bytes match the source asset. Original icon files and header logo remain unchanged.
 - `.venv/bin/python -m pytest -q`: 314 passed in 0.95s. JavaScript syntax and `git diff --check` passed.
 - Synced main through 31cfc29. Backed up the database, applied its existing report_schema.sql and restarted the current Python app. The reviews endpoint returns HTTP 200; the reports endpoint correctly returns HTTP 401 for the unauthenticated check (reports require login). Catalog remains 470 restaurants and 2,188 branch menus. No account/review/report content was created by these checks.
+
+### Manage Restaurant in Settings — expected
+
+Only one management trigger exists, inside Settings. It opens the existing database management dialog; closing by button or Escape returns focus to the visible gear. The dropdown fits mobile and desktop, guests retain access, signed-in Logout remains last, existing location/switch actions work, and pytest passes. Browser checks only read restaurant data.
+
+### Manage Restaurant in Settings — actual
+
+- Moved the existing trigger into Settings after Use my location. It retains the original dialog and database logic; Logout remains last for signed-in users.
+- Browser checks passed at 1440px (guest) and 390px (mock signed-in user): one trigger, dialog loads real restaurant rows, keyboard activation, close-button/Escape dismissal after loading, focus restored to the gear, 44px minimum target and no dropdown overflow or page errors. No restaurant data was changed.
+- Initial browser check found focus left the modal when loading disabled its controls. Explicitly focusing the dialog after disabling controls fixed it. A subsequent test pressed Escape during loading; the existing busy guard correctly prevented closing. The test was corrected to wait for loading, then passed.
+- Existing location denial/retry/success/timeout/stale-result checks, switches and favicon checks also passed. Screenshots and harness: `/tmp/wswe-manage-settings-*`.
+- Final pytest: 314 passed in 0.86s. JavaScript syntax and git whitespace checks passed.

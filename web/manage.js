@@ -174,6 +174,7 @@ async function open() {
   state.showDeleted=false;setListMode();
   $('manage-list').replaceChildren();$('saved-count').textContent='';notice('Loading restaurants…');
   setBusy(true);
+  $('manage-dialog').focus();
   try {
     await refreshList();if(version!==state.loadVersion)return;
     fillForm();$('add-form').hidden=false;notice('');

@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=12">
 <script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=19"></script>
 <link rel="stylesheet" href="/manage.css?v=3">
-<script type="module" src="/manage.js?v=4"></script>
+<script type="module" src="/manage.js?v=5"></script>
 <link rel="stylesheet" href="/account.css?v=6">
-<script defer src="/account.js?v=3"></script>
+<script defer src="/account.js?v=4"></script>
 <link rel="stylesheet" href="/reviews.css?v=2">
 <script defer src="/reviews.js?v=2"></script>
 <link rel="stylesheet" href="/menu-reports.css?v=1">
@@ -21,7 +21,6 @@
   <a href="/" class="brand"><img class="brand-icon" src="/icons/what-should-we-eat.svg?v=2" width="40" height="40" alt=""><span>What Should We Eat?</span></a>
   <div class="header-actions">
   <div class="catalog-stats" id="catalog-stats" role="status" aria-atomic="true" title="Total restaurants and branch menu items in the catalog, including menus without prices.">Loading catalog totals…</div>
-    <button type="button" id="manage-open" aria-haspopup="dialog">Manage Restaurant</button>
     <div class="account-controls">
       <div class="account" id="account" aria-label="Account"></div>
       <div class="settings" id="settings">
@@ -36,6 +35,7 @@
             <span>Show labels</span><span class="switch-control" aria-hidden="true"><span class="switch-status">ON</span><span class="switch-track"></span></span>
           </button>
           <button type="button" id="settings-location" class="settings-action" aria-busy="false">Use my location</button>
+          <button type="button" id="manage-open" class="settings-action" aria-haspopup="dialog">Manage Restaurant</button>
           <div id="settings-logout-row" class="settings-logout-row" hidden><a href="/my-reviews.html" id="settings-my-reviews" class="settings-link">My reviews</a><button type="button" id="settings-logout">Logout</button></div>
         </div>
       </div>
