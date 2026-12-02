@@ -36,6 +36,9 @@ from app.data.postgres_users import PostgresUserRepository
 from app.data.memory_reviews import MemoryReviewRepository
 from app.data.postgres_reviews import PostgresReviewRepository
 from app.logic.reviews import ReviewError, ReviewService
+from app.data.memory_reports import MemoryReportRepository
+from app.data.postgres_reports import PostgresReportRepository
+from app.logic.reports import ReportError, ReportService
 
 
 WEB_ROOT = Path(__file__).resolve().parents[1] / "web"
@@ -111,6 +114,27 @@ def _reviews():
                                                       restaurant_name=_restaurant_name_in_map))
             _reviews_state["service"] = ReviewService(repository)
         return _reviews_state["service"]
+
+
+_reports_state = {"service": None}
+
+
+def _menu_in_map(restaurant_id):
+    row = map_service().catalog.rows.get(restaurant_id)
+    if row is None:
+        return None
+    return [{"id": item["id"], "name": item["name"], "variant": item.get("variant"),
+             "price_thb": item.get("listed_price_thb")} for item in row.get("menu_items", [])]
+
+
+def _reports():
+    with _auth_lock:
+        if _reports_state["service"] is None:
+            use_database = postgres_catalog.configured() and not os.environ.get("MAP_DATA_PATH")
+            repository = (PostgresReportRepository() if use_database
+                          else MemoryReportRepository(menu_for=_menu_in_map))
+            _reports_state["service"] = ReportService(repository, menu_for=_menu_in_map)
+        return _reports_state["service"]
 
 
 def _me_response(token):
@@ -214,8 +238,43 @@ class WebHandler(SimpleHTTPRequestHandler):
         except (OSError, sqlite3.Error):
             self._send_json(503, {"error": "Reviews are unavailable right now. Please try again."})
 
+    def _handle_report_post(self):
+        try:
+            payload = self._read_json()
+            if not isinstance(payload, dict):
+                raise ReportError("Request must be a JSON object")
+            user = _sessions.get(self._session_token())
+            service = _reports()
+            restaurant_id = payload.get("restaurant_id")
+            if self.path == "/api/reports/submit":
+                response = service.submit(restaurant_id, user, payload)
+            elif self.path == "/api/reports/confirm":
+                response = service.confirm(restaurant_id, user, payload.get("report_id"))
+            elif self.path == "/api/reports/withdraw":
+                response = service.withdraw(restaurant_id, user, payload.get("report_id"))
+            else:
+                self._send_json(404, {"error": "Not found"})
+                return
+            self._send_json(200, response)
+        except ReportError as error:
+            self._send_json(error.status, {"error": str(error)})
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "Request must be JSON"})
+        except (OSError, ValueError):
+            self._send_json(503, {"error": "Menu reports are unavailable right now. Please try again."})
+
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/reports":
+            try:
+                user = _sessions.get(self._session_token())
+                restaurant_id = parse_qs(url.query).get("restaurant_id", [None])[0]
+                self._send_json(200, _reports().list(restaurant_id, user))
+            except ReportError as error:
+                self._send_json(error.status, {"error": str(error)})
+            except (OSError, ValueError):
+                self._send_json(503, {"error": "Menu reports are unavailable right now. Please try again."})
+            return
         if url.path == "/api/reviews/mine":
             try:
                 self._send_json(200, _reviews().mine(_sessions.get(self._session_token())))
@@ -294,6 +353,9 @@ class WebHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        if self.path.startswith("/api/reports/"):
+            self._handle_report_post()
+            return
         if self.path.startswith("/api/reviews/"):
             self._handle_review_post()
             return
