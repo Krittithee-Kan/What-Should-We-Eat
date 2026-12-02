@@ -82,6 +82,7 @@ def start():
     sql((HERE / 'schema.sql').read_text())
     if (HERE / 'bulk_schema.sql').exists():
         sql((HERE / 'bulk_schema.sql').read_text())
+    sql((HERE / 'management.sql').read_text())
     sql('SET standard_conforming_strings=on; ALTER ROLE wswe_app PASSWORD '
         + literal(values['WSWE_APP_PASSWORD']) + ';')
     print('Database is healthy. Credentials: ' + str(ENV))

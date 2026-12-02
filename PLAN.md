@@ -1,5 +1,18 @@
 # Implementation plan
 
+## Database restaurant management (2026-12-02)
+Connect Manage Restaurant to the map database. Add/edit restaurant location,
+area and branch menus; keep stable IDs, price qualifiers and edit history. Delete
+by deactivating records. Reject stale edits and refresh map/totals after saving.
+Verify writes against an isolated test database before enabling the live adapter.
+Search saved restaurants by name/branch. Add seven geographic camera destinations
+and floating area labels; keep camera navigation independent of restaurant filters.
+
+## Spinny decorations (2026-12-02)
+Use the supplied transparent mascots beside the sidebar heading, in empty results
+and on the chosen meal card. Match poses to existing UI states, retain the wheel
+and controls, and verify desktop/mobile layout and reduced-motion behaviour.
+
 ## 2026-12-02 — Header catalog totals
 Show the active catalog's restaurant and branch menu totals beside the site
 title. Count all branch menu items in Python, including unknown prices, independently
@@ -166,3 +179,16 @@ Classify every mapped restaurant into the eight user-requested discovery areas u
 
 ### 2026-12-02 — Complete area coverage
 Fill all eight requested area categories, prioritizing the empty MLC/SH and Salaya Market/railway station groups. Parallel collectors cover canteens, market/station and existing Other-area refinements. Root reviews identities, adds menu coverage across areas, backs up and imports separate expansion-03 collections and complete area assignments.
+
+### 2026-12-02 — Expansion 04
+Expansion 04: prioritize menu and price coverage for previously empty restaurants across campus/canteens, market/station, Tang Sin/frontage and mall branches. Reuse saved evidence, retain stable IDs and source statuses, and import reviewed checkpoints after backup. Preserve all prior datasets and explicit areas.
+
+### 2026-12-02 — Existing restaurant menu fill 05
+Fill existing mapped restaurant menus using saved evidence and parallel collectors. No new restaurant identities. Prioritize distinct empty branches, preserve original ZIP and all previous rows, back up before additive menu-only import under collection-2026-12-02-menu-fill-05.
+
+## Restore Manage Restaurant from Git (2026-12-02)
+
+Restore the original saved-list dialog from commit d239e55 beside the top catalog totals. Reuse the existing add-menu-row and two-click delete presentation logic in an isolated browser module. Keep Python validation and JSON saved-list storage unchanged. Scope styling to the dialog and header action. Verify with pytest and browser checks using temporary saved-list storage for mutations.
+
+### Existing small-menu fill06
+Menu fill06: add source-backed dishes only to existing restaurants with small menus, starting at1–5branch entries. Preserve all existing identities, menu observations and areas. Reuse saved merchant evidence, distribute additions, back up and import a separate menu-only batch. No UI changes.

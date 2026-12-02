@@ -234,7 +234,20 @@ async function spinDish(surprise=false) {
     state.rotation+=((360-center-state.rotation%360)%360+360)%360+1440;
     $('wheel').style.transition=reducedMotion?'none':'transform 1.8s cubic-bezier(.16,.78,.18,1)';
     $('wheel').style.transform=`rotate(${state.rotation}deg)`;
-    state.spinTimer=setTimeout(async()=>{
+    state.spinTimer=setTimeoutfunction renderCatalogTotals() {
+    const number = new Intl.NumberFormat('en-US');
+    const restaurantTotal = element('span', null, 'catalog-stat');
+    restaurantTotal.append(element('strong', number.format(state.data.count)), document.createTextNode(' restaurants'));
+    const menuTotal = element('span', null, 'catalog-stat');
+    menuTotal.append(element('strong', number.format(state.data.menu_count)), document.createTextNode(' menu items'));
+    $('catalog-stats').replaceChildren(restaurantTotal, menuTotal);
+}
+window.addEventListener('restaurant-catalog-updated',async()=>{
+  invalidate();
+  try {state.data=await api('/api/map/bootstrap',undefined,'bootstrap');renderCatalogTotals();await refresh();}
+  catch(error){if(error.name!=='AbortError')message('Restaurant saved, but the map could not refresh. Reload to see the latest catalog.');}
+});
+(async()=>{
       if(generation!==state.generation || version!==state.spinVersion)return;
       state.spinTimer=null;state.spinning=false;
       await select(result.restaurant.id,result.restaurant,{...result.selected,surprise});
@@ -295,12 +308,7 @@ window.addEventListener('pagehide',()=>{Object.keys(state.controllers).forEach(c
 (async()=>{
   $('random').disabled=true;$('surprise').disabled=true;for(let i=0;i<3;i++)$('restaurant-list').append(element('div',null,'skeleton'));
   try {state.data=await api('/api/map/bootstrap',undefined,'bootstrap');
-    const number = new Intl.NumberFormat('en-US');
-    const restaurantTotal = element('span', null, 'catalog-stat');
-    restaurantTotal.append(element('strong', number.format(state.data.count)), document.createTextNode(' restaurants'));
-    const menuTotal = element('span', null, 'catalog-stat');
-    menuTotal.append(element('strong', number.format(state.data.menu_count)), document.createTextNode(' menu items'));
-    $('catalog-stats').replaceChildren(restaurantTotal, menuTotal);
+    renderCatalogTotals();
     createChips(state.data.cuisine_choices,state.cuisines,'cuisine-chips');createChips(state.data.dish_type_choices,state.dishTypes,'category-chips');
     createChips(state.data.area_choices,state.areas,'area-chips');
     initMap();await refresh();locate();

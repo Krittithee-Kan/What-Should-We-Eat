@@ -8,7 +8,7 @@
 - Intended users and problem: [who needs this and why, in your own words]
 
 ## Core workflow and scope
-- Feature 1 — Manage a saved restaurant list: add, edit and delete restaurants and their menus (each dish has a cuisine, a category and a price). The list is kept after closing and reopening the app.
+- Feature 1 — Manage the mapped restaurant catalog: search, add, edit and delete restaurants and branch menus in PostgreSQL. Changes persist and refresh the map and header totals.
 - Feature 2 — Filter and pick: choose conditions (price, cuisine and category ) and get one restaurant picked only from the restaurants that match all of them.
 - Existing picker behaviour rules:
   - Each restaurant has a menu of at least one dish. Price, cuisine and category belong to each dish, not to the restaurant.
@@ -73,6 +73,12 @@ Run `pytest` for the test suite; tests do not require the real database.
 The web server uses only the Python standard library. The older
 `app/sample/restaurants.py` fixture is used by legacy picker tests, not the map.
 
+Manage Restaurant edits names, coordinates, area assignments and branch menus.
+Unknown prices may be left blank. Deletion hides the restaurant while retaining
+its data and edit history. Existing installations should run
+`python database/manage.py start` once to install the management schema.
+Management is unavailable when using a file/demo catalog.
+
 ## Reused work and limitations
 - Libraries, starter templates, code and assets: pytest (testing), Python's
   built-in HTTP server, MapLibre GL JS (map presentation), OpenFreeMap basemap,
@@ -89,6 +95,11 @@ Cuisine / Dish type chips, Spin my matches and Surprise me,
 a labeled current-location pin and a direct Google Maps link. Restaurant pins
 are muted until a filter is selected; matching places then stand out. Spin still
 reveals a meal and zooms to its restaurant. No route preview or travel modes.
+
+The Go to area dropdown moves the camera to seven named discovery areas without
+changing filters. Floating labels identify those places; The Fourth and Salaya
+One have separate labels because they are separate locations. My location is in
+the same menu. Spinny artwork responds to searching, spinning and meal results.
 
 The default catalog comes from PostgreSQL. The optional bundled demo has 10
 mapped places with unknown menus and 2 clearly labeled fictional stalls for

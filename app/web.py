@@ -25,6 +25,8 @@ from app.logic.web import (
     surprise_response,
 )
 from app.logic.price_range import PriceRangeError
+from app.logic.manage import InvalidForm
+from app.data import restaurant_admin
 
 
 WEB_ROOT = Path(__file__).resolve().parents[1] / "web"
@@ -91,6 +93,27 @@ class WebHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path.startswith('/api/manage/'):
+            if urlsplit('http://' + self.headers.get('Host', '')).hostname not in {'localhost', '127.0.0.1', '::1'}:
+                self._send_json(403, {'error': 'Use the local restaurant editor.'})
+                return
+            try:
+                if url.path == '/api/manage/bootstrap':
+                    query = parse_qs(url.query)
+                    response = restaurant_admin.bootstrap(query.get('search', [''])[0], query.get('deleted', ['0'])[0] == '1')
+                elif url.path == '/api/manage/restaurant':
+                    response = restaurant_admin.detail(parse_qs(url.query).get('id', [None])[0])
+                else:
+                    self._send_json(404, {'error': 'Not found'})
+                    return
+                self._send_json(200, response)
+            except restaurant_admin.NotFoundError as error:
+                self._send_json(404, {'error': str(error)})
+            except ValueError as error:
+                self._send_json(400, {'error': str(error)})
+            except OSError as error:
+                self._send_json(503, {'error': str(error)})
+            return
         if url.path == "/map.html":
             self.send_response(302)
             self.send_header("Location", "/")
@@ -125,6 +148,28 @@ class WebHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            if urlsplit(self.path).path.startswith('/api/manage/'):
+                # Local editor writes require same-origin JSON requests.
+                origin = self.headers.get('Origin')
+                if (self.headers.get_content_type() != 'application/json'
+                        or urlsplit('http://' + self.headers.get('Host', '')).hostname not in {'localhost', '127.0.0.1', '::1'}
+                        or self.headers.get('Sec-Fetch-Site') == 'cross-site'
+                        or origin and origin != 'http://' + self.headers.get('Host', '')):
+                    self._send_json(403, {'error': 'Use the restaurant editor on this site.'})
+                    return
+                if not 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000:
+                    self._send_json(413, {'error': 'Restaurant data is too large or missing.'})
+                    return
+                actions = {'/api/manage/restaurants/add': 'add',
+                           '/api/manage/restaurants/update': 'update',
+                           '/api/manage/restaurants/delete': 'delete',
+                           '/api/manage/restaurants/restore': 'restore'}
+                action = actions.get(self.path)
+                if action is None:
+                    self._send_json(404, {'error': 'Not found'})
+                    return
+                self._send_json(200, restaurant_admin.mutate(action, self._read_json()))
+                return
             payload = self._read_json()
             if self.path.startswith("/api/map/"):
                 actions = {"/api/map/matches": "matches", "/api/map/random": "pick",
@@ -161,12 +206,20 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(404, {"error": "Not found"})
                 return
             self._send_json(200, response)
+        except InvalidForm as error:
+            self._send_json(400, {'errors': error.errors})
+        except restaurant_admin.ConflictError as error:
+            self._send_json(409, {'error': str(error)})
+        except restaurant_admin.NotFoundError as error:
+            self._send_json(404, {'error': str(error)})
         except PriceRangeError as error:
             self._send_json(400, {"error": str(error), "field": "price_range"})
         except (AttributeError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
             self._send_json(400, {"error": str(error)})
         except (OSError, sqlite3.Error):
-            if self.path.startswith("/api/map/"):
+            if self.path.startswith('/api/manage/'):
+                self._send_json(503, {'error': 'Restaurant management is temporarily unavailable. Please try again.'})
+            elif self.path.startswith("/api/map/"):
                 self._send_json(503, {"error": "Local map data is unavailable"})
             else:
                 self._send_json(500, {"error": "The restaurant list could not be saved"})

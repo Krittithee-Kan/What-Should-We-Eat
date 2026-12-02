@@ -6,13 +6,18 @@
 <link rel="icon" href="/icons/what-should-we-eat.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png?v=2" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" sizes="180x180">
-<link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=9">
-<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=13"></script>
+<link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=11">
+<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=15"></script>
+<link rel="stylesheet" href="/manage.css?v=2">
+<script type="module" src="/manage.js?v=3"></script>
 </head>
 <body>
 <header class="header">
   <a href="/" class="brand"><img class="brand-icon" src="/icons/what-should-we-eat.svg?v=2" width="40" height="40" alt=""><span>What Should We Eat?</span></a>
+  <div class="header-actions">
   <div class="catalog-stats" id="catalog-stats" role="status" aria-atomic="true" title="Total restaurants and branch menu items in the catalog, including menus without prices.">Loading catalog totals…</div>
+    <button type="button" id="manage-open" aria-haspopup="dialog">Manage Restaurant</button>
+  </div>
 </header>
 <main class="explorer">
 <aside class="sidebar" aria-label="Find restaurants">
@@ -56,5 +61,42 @@
 <div id="group-panel" class="group-panel" hidden><button id="close-group" aria-label="Close restaurant group">×</button><h2>At this location</h2><p>These restaurants share a mapped location.</p><div id="group-list"></div></div>
 </section>
 </main>
+    <dialog class="manage-dialog" id="manage-dialog" aria-labelledby="manage-heading">
+      <div class="manage-header">
+        <h2 id="manage-heading">Manage restaurants</h2>
+        <button class="button button-secondary" id="manage-close" type="button">Close</button>
+      </div>
+      <p class="manage-help">Add or edit the restaurants and branch menus shown on the map.</p>
+      <p class="manage-notice" id="manage-notice" role="status" hidden></p>
+
+      <form class="add-form" id="add-form" novalidate>
+        <h3 id="restaurant-form-heading">Add a restaurant</h3>
+        <label class="field">
+          <span>Restaurant name</span>
+          <input id="add-name" type="text" autocomplete="off" />
+        </label>
+        <div class="restaurant-fields">
+          <label class="field"><span>Branch name (optional)</span><input id="edit-branch" type="text" maxlength="500"></label>
+          <label class="field"><span>Parent location (optional)</span><select id="edit-parent"></select></label>
+          <label class="field"><span>Latitude</span><input id="edit-latitude" type="number" step="any" placeholder="13.79…" required></label>
+          <label class="field"><span>Longitude</span><input id="edit-longitude" type="number" step="any" placeholder="100.32…" required></label>
+          <label class="field restaurant-area"><span>Area</span><select id="edit-area"></select></label>
+        </div>
+        <p class="manage-help">Use the restaurant's map coordinates, within 10 km of Mahidol Salaya. Leave unknown menu prices blank.</p>
+        <h3>Branch menu</h3>
+        <div class="dish-rows" id="dish-rows"></div>
+        <ul class="form-errors" id="form-errors" role="alert" hidden></ul>
+        <div class="add-actions">
+          <button class="button button-secondary" id="add-dish" type="button">+ Add another dish</button>
+          <div class="form-actions"><button id="cancel-edit" type="button" hidden>Cancel edit</button><button id="save-restaurant" class="button button-primary" type="submit">Save restaurant</button></div>
+        </div>
+      </form>
+
+      <div class="saved-heading saved-heading-row"><h3 id="saved-heading">Saved restaurants</h3><button id="restore-data" type="button" aria-pressed="false">Restore data</button></div>
+      <label class="field manage-search"><span>Search restaurants</span><input id="manage-search" type="search" placeholder="Search restaurant or branch name" maxlength="200" autocomplete="off" aria-controls="manage-list"></label>
+      <p id="saved-count" class="manage-help" role="status"></p>
+      <ul class="manage-list" id="manage-list"></ul>
+    </dialog>
+
 <noscript>This map needs JavaScript. The local data remains available through the Python API.</noscript>
 </body></html>

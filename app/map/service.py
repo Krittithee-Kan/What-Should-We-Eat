@@ -243,6 +243,12 @@ DATABASE_REFRESH_SECONDS = 2.0
 _lock = threading.Lock()
 
 
+def invalidate_catalog():
+    global _service
+    with _lock:
+        _service = None
+
+
 def service():
     global _service, _service_loaded_at, _service_source
     with _lock:

@@ -11,6 +11,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / '.env.database'
 CONTAINER = 'what-should-we-eat-db-db-1'
+DATABASE = 'what_should_we_eat'
 QUERY = "SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.id),'[]'::jsonb) FROM public.map_catalog r;"
 
 
@@ -28,7 +29,7 @@ def load_rows():
         result = subprocess.run(
             ['docker', 'exec', '-i', '-e', 'PGPASSWORD', CONTAINER,
              'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
-             '-U', 'wswe_app', '-d', 'what_should_we_eat', '-Atq'],
+             '-U', 'wswe_app', '-d', DATABASE, '-Atq'],
             input=QUERY, text=True, capture_output=True, timeout=10,
             env={**os.environ, 'PGPASSWORD': password}, check=False)
         if result.returncode:
