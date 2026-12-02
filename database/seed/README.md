@@ -1,7 +1,7 @@
 # Shared restaurant data
 
-Snapshot: 2026-12-02. **470 restaurants and 2,097 branch menu items**, including
-692 unknown prices. There are also 125 separate brand menu rows; 111 are displayed
+Snapshot: 2026-12-02. **470 restaurants and 2,188 branch menu items**, including
+702 unknown prices. There are also 125 separate brand menu rows; 111 are displayed
 at mapped branches and are not counted as branch menus or picker candidates.
 
 Start Docker, then run from the repository root:
@@ -34,3 +34,8 @@ their qualifiers. Some observations are historical. Brand availability is not
 asserted for branches. Keep [source attribution](../SOURCES.md) and the bundled
 [ODbL notice](../../data/licenses/ODbL-1.0.txt) when sharing this data; individual
 source records retain their own license/reuse metadata.
+
+To refresh the shared snapshot from the active local database, run
+`python3 database/export_seed.py`. Review the resulting diff and verify it in a
+clean temporary database before publishing. The exporter retains historical
+source dates and evidence status while excluding private/raw audit content.

@@ -3,4 +3,22 @@
 .account strong{color:var(--ink);font-weight:650}
 .account a,.account button{min-height:38px;display:inline-flex;align-items:center;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--rose);font-weight:650;text-decoration:none;font-size:13px}
 .account a:hover,.account button:hover{border-color:var(--rose);background:var(--soft)}
+.account-controls{display:flex;align-items:center;gap:8px;min-width:0}
+.account-controls .account a{min-height:44px}
+.settings{position:relative;flex-shrink:0}
+#settings-open{display:grid;place-items:center;width:44px;height:44px;padding:10px;color:var(--rose)}
+#settings-open[aria-expanded=true]{background:var(--soft);border-color:var(--rose)}
+.settings-panel{position:absolute;right:0;top:calc(100% + 10px);width:250px;max-width:calc(100vw - 24px);padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);z-index:100}
+.settings-panel[hidden],.settings-logout-row[hidden]{display:none}
+.settings-switch{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;min-height:48px;padding:10px 12px;border-color:transparent;text-align:left;font-size:14px}
+.switch-control{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.switch-status{font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--muted)}
+.switch-track{position:relative;width:36px;height:22px;border:1px solid var(--muted);border-radius:12px;background:var(--muted);transition:background .15s,border-color .15s}
+.switch-track::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--panel);transition:transform .15s}
+.settings-switch[aria-checked=true] .switch-track{background:var(--rose);border-color:var(--rose)}
+.settings-switch[aria-checked=true] .switch-track::after{transform:translateX(14px)}
+.settings-switch[aria-checked=true] .switch-status{color:var(--rose)}
+.settings-logout-row{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+#settings-logout{width:100%;min-height:44px;border-color:transparent;text-align:left;color:var(--rose)}
+@media(prefers-reduced-motion:reduce){.switch-track,.switch-track::after{transition:none}}
 @media(max-width:700px){.header-right{gap:10px}.header-right .catalog-stats{display:none}.account .account-name{display:none}}

@@ -7,11 +7,11 @@
 <link rel="icon" href="/icons/favicon-32.png?v=2" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" sizes="180x180">
 <link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=12">
-<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=16"></script>
+<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=17"></script>
 <link rel="stylesheet" href="/manage.css?v=3">
 <script type="module" src="/manage.js?v=4"></script>
-<link rel="stylesheet" href="/account.css?v=2">
-<script defer src="/account.js?v=1"></script>
+<link rel="stylesheet" href="/account.css?v=3">
+<script defer src="/account.js?v=2"></script>
 </head>
 <body>
 <header class="header">
@@ -19,7 +19,23 @@
   <div class="header-actions">
   <div class="catalog-stats" id="catalog-stats" role="status" aria-atomic="true" title="Total restaurants and branch menu items in the catalog, including menus without prices.">Loading catalog totals…</div>
     <button type="button" id="manage-open" aria-haspopup="dialog">Manage Restaurant</button>
-    <div class="account" id="account" aria-label="Account"></div>
+    <div class="account-controls">
+      <div class="account" id="account" aria-label="Account"></div>
+      <div class="settings" id="settings">
+        <button type="button" id="settings-open" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settings-panel">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.6 2.2-1.8 1.1-2.2-.6-2.5 4.3 1.6 1.6v2.1L2.4 15l2.5 4.3 2.2-.6 1.8 1.1.6 2.2h5l.6-2.2 1.8-1.1 2.2.6 2.5-4.3-1.6-1.3v-2.1l1.6-1.6-2.5-4.3-2.2.6-1.8-1.1L14.5 3z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+        </button>
+        <div id="settings-panel" class="settings-panel" role="group" aria-label="Settings" hidden>
+          <button type="button" class="settings-switch" id="buildings" role="switch" aria-checked="true" aria-label="3D">
+            <span>3D</span><span class="switch-control" aria-hidden="true"><span class="switch-status">ON</span><span class="switch-track"></span></span>
+          </button>
+          <button type="button" class="settings-switch" id="toggle-area-labels" role="switch" aria-checked="true" aria-label="Show labels">
+            <span>Show labels</span><span class="switch-control" aria-hidden="true"><span class="switch-status">ON</span><span class="switch-track"></span></span>
+          </button>
+          <div id="settings-logout-row" class="settings-logout-row" hidden><button type="button" id="settings-logout">Logout</button></div>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 <main class="explorer">
@@ -53,7 +69,7 @@
 </aside>
 <section class="map-area" id="map-area" aria-label="Restaurant map">
 <div id="map" aria-label="Interactive map of Salaya"></div>
-<div class="map-tools"><select id="location" class="area-jump" aria-label="Go to area"><option value="">Go to area</option><option value="my-location">My location</option></select><button id="reset-view" aria-label="Reset map to your location, or campus if location is unavailable">Reset view</button><button id="buildings" aria-pressed="true">3D on</button><button id="toggle-area-labels" aria-pressed="true" aria-label="Show area labels">Hide labels</button></div>
+<div class="map-tools"><select id="location" class="area-jump" aria-label="Go to area"><option value="">Go to area</option><option value="my-location">My location</option></select><button id="reset-view" aria-label="Reset map to your location, or campus if location is unavailable">Reset view</button></div>
 <div id="map-notice" role="status" class="map-notice" hidden></div>
 <div class="map-bottom"><span id="origin-label">Use my location to show where you are</span></div>
 <aside id="detail" class="detail" hidden aria-label="Selected restaurant">

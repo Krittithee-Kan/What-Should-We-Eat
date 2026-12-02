@@ -7,10 +7,10 @@ default. The legacy `saved/restaurants.json` file is unchanged.
 
 ## Local snapshot — 2026-12-02
 
-The shared [SQL seed](seed/README.md) now contains **470 restaurants and 2,097
+The shared [SQL seed](seed/README.md) now contains **470 restaurants and 2,188
 branch menu items**, plus separate brand data. It reproduces the active map
-catalog without requiring the external release. Earlier counts below describe
-previous collection stages. Salaya One's five restaurants now belong to Tang Sin;
+catalog without requiring the external release. Collection notes below retain
+earlier batch history. Salaya One's five restaurants now belong to Tang Sin;
 the Fourth category is labeled The Fourth Salaya only.
 
 These counts describe the maintainer's imported database, not a fresh clone.
@@ -22,19 +22,20 @@ source files before running imports. The default release directory is
 ZIP importers expect their review/translation files under the default directory.
 
 - 470 unique mapped restaurant records within 10 km; all eight discovery areas have source-backed coverage (not an exhaustive business census).
-- 249 restaurants with branch menus; 251 with any menu including separate brands.
-- 225 restaurants with usable exact branch prices; 1,389 exact-price picker variants.
-- 2,097 active branch variants: 1,405 listed prices and 692 unknown prices. Listed prices include 15 starting prices and one promotion, excluded from the exact picker.
+- 257 restaurants with branch menus; 259 with any menu including separate brands.
+- 233 restaurants with usable exact branch prices; 1,470 exact-price picker variants.
+- 2,188 active branch variants: 1,486 listed prices and 702 unknown prices. Listed prices include 15 starting prices and one promotion, excluded from the exact picker.
 - 125 separate brand menu rows; 111 displayed across three mapped branches.
 - Original ZIP: all 200 restaurants and 880 normalized rows remain preserved, with 266 source-listed and 614 unpriced statuses unchanged.
 - Menu fill 05 adds 74 observations to 19 existing restaurants with no previous menus: 57 exact source-listed amounts and 17 null prices. No restaurants added. Guaytiaw Mae is reclassified from Other to campus using explicit location evidence.
-- Menu fill 06 adds 275 observations across 59 existing small-menu restaurants: 263 exact source-listed prices and 12 null prices. No restaurant or area changes. 141 restaurants still have one to five branch menu entries, down from 197.
-- Areas: campus/MUIC 23; MLC/SH 32; frontage 21; Tang Sin/dormitories 24; market/station 20; Fourth/Salaya One 50; Central Salaya 56; Other 244.
-- 219 mapped restaurants still lack menus. 189 Other-area records need more specific location evidence. 164 ZIP restaurant records and 23 ZIP menu rows remain unmapped. These overlapping counts are not additive restaurant totals.
+- Menu fill 06 adds 275 observations across 59 existing small-menu restaurants: 263 exact source-listed prices and 12 null prices. No restaurant or area changes. After that batch, 141 restaurants had one to five branch menu entries, down from 197.
+- Collection 07 adds 91 menus across 18 existing branches, including 66 Italian dishes and eight previously empty branches; 81 exact amounts and ten null prices. No restaurant or area changes.
+- Areas: campus/MUIC 23; MLC/SH 32; frontage 21; Tang Sin/dormitories 29; market/station 20; The Fourth 45; Central Salaya 56; Other 244.
+- 211 mapped restaurants still lack menus; 140 have one to five branch menu entries. 189 Other-area records need more specific location evidence. 164 ZIP restaurant records and 23 ZIP menu rows remain unmapped. These overlapping counts are not additive restaurant totals.
 - Current transaction prices and operation remain unknown. Historical menus retain their source dates, including Guaytiaw Mae's 2011 menu-board transcription. The sole priced MLC/SH stall observation remains historical (35 baht, 2018-01-13); no additional stall menus were established this round.
 
 Current collection report and evidence:
-`/Users/blimmy/restaurant-dataset/next-release/collections/2026-12-02-menu-fill-06/README.md`.
+`/Users/blimmy/restaurant-dataset/next-release/collections/2026-12-02-italian-menu-fill-07/README.md`.
 The strict release and legacy ZIP reports describe earlier import stages.
 
 The source release is `/Users/blimmy/restaurant-dataset/next-release`.

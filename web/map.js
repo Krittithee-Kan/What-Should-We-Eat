@@ -187,7 +187,7 @@ function installLayers() {
 function initMap() {
   if(!window.maplibregl) {message('Interactive map is unavailable on this browser. You can still browse, filter, pick a restaurant and open Google Maps.'); return;}
   try {
-    state.map = new maplibregl.Map({container:'map',style:styleURL(),center:[state.data.center.longitude,state.data.center.latitude],zoom:14.5,pitch:55,bearing:-18,maxPitch:70,attributionControl:true});
+    state.map = new maplibregl.Map({container:'map',style:styleURL(),center:[state.data.center.longitude,state.data.center.latitude],zoom:14.5,pitch:state.threeD?55:0,bearing:-18,maxPitch:70,attributionControl:true});
     const map = state.map;
     installAreaLabels(map);
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'top-right');
@@ -210,21 +210,16 @@ function initMap() {
 }
 function styleURL() {return `https://tiles.openfreemap.org/styles/${state.theme === 'dark' ? 'dark' : 'liberty'}`;}
 function installAreaLabels(map) {
-  const labels = [];
   for(const area of state.data.area_views || [])for(const label of area.labels){
     const el = element('span', label.text, 'area-map-label');
     el.dataset.area = area.value; el.setAttribute('aria-hidden','true');
     new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-22]}).setLngLat(label.point).addTo(map);
-    labels.push(el);
   }
-  const update = () => labels.forEach(el => el.hidden = !state.areaLabelsVisible || map.getZoom() < (el.dataset.area==='canteens'?14:12));
-  map.on('zoom',update);update();
-  $('toggle-area-labels').onclick=()=>{
-    state.areaLabelsVisible=!state.areaLabelsVisible;
-    $('toggle-area-labels').textContent=state.areaLabelsVisible?'Hide labels':'Show labels';
-    $('toggle-area-labels').setAttribute('aria-pressed',String(state.areaLabelsVisible));
-    update();
-  };
+  map.on('zoom',updateAreaLabels);updateAreaLabels();
+}
+function updateAreaLabels() {
+  if(!state.map)return;
+  document.querySelectorAll('.area-map-label').forEach(el => el.hidden = !state.areaLabelsVisible || state.map.getZoom() < (el.dataset.area==='canteens'?14:12));
 }
 function goToArea() {
   const value=$('location').value;
@@ -354,9 +349,10 @@ $('filters').addEventListener('input',()=>{invalidate();clearTimeout(debounce);d
 $('filters').addEventListener('reset',()=>{clearTimeout(debounce);state.cuisines.clear();state.dishTypes.clear();state.areas.clear();createChips(state.data.cuisine_choices,state.cuisines,'cuisine-chips');createChips(state.data.dish_type_choices,state.dishTypes,'category-chips');createChips(state.data.area_choices,state.areas,'area-chips');setTimeout(refresh,0);});
 $('random').onclick=()=>spinDish(false);$('surprise').onclick=()=>spinDish(true);$('close-detail').onclick=clearSelection;$('close-group').onclick=()=>$('group-panel').hidden=true;
 $('location').onchange=goToArea;$('reset-view').onclick=()=>{ $('location').value='';state.map?.easeTo({center:[(state.origin||state.data.center).longitude,(state.origin||state.data.center).latitude],zoom:state.origin?15:14.5,pitch:state.threeD?55:0,bearing:-18,padding:{top:0,bottom:0,left:0,right:0},duration:reducedMotion?0:700});};
-$('buildings').onclick=()=>{state.threeD=!state.threeD;$('buildings').textContent=state.threeD?'3D on':'3D off';$('buildings').setAttribute('aria-pressed',String(state.threeD));if(state.ready && state.map.getLayer('buildings-3d'))state.map.setLayoutProperty('buildings-3d','visibility',state.threeD?'visible':'none');state.map?.easeTo({pitch:state.threeD?55:0,duration:reducedMotion?0:500});};
+$('buildings').onclick=()=>{state.threeD=!state.threeD;$('buildings').querySelector('.switch-status').textContent=state.threeD?'ON':'OFF';$('buildings').setAttribute('aria-checked',String(state.threeD));if(state.ready && state.map.getLayer('buildings-3d'))state.map.setLayoutProperty('buildings-3d','visibility',state.threeD?'visible':'none');state.map?.easeTo({pitch:state.threeD?55:0,duration:reducedMotion?0:500});};
+$('toggle-area-labels').onclick=()=>{state.areaLabelsVisible=!state.areaLabelsVisible;$('toggle-area-labels').querySelector('.switch-status').textContent=state.areaLabelsVisible?'ON':'OFF';$('toggle-area-labels').setAttribute('aria-checked',String(state.areaLabelsVisible));updateAreaLabels();};
 $('sheet-expand').onclick=toggleSheet;let touchY=null;$('sheet-grip').addEventListener('touchstart',event=>touchY=event.touches[0].clientY,{passive:true});$('sheet-grip').addEventListener('touchend',event=>{if(touchY!==null && Math.abs(event.changedTouches[0].clientY-touchY)>40){const collapsed=event.changedTouches[0].clientY>touchY;$('detail').classList.toggle('collapsed',collapsed);$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}touchY=null;},{passive:true});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('group-panel').hidden=true;clearSelection();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape' && $('settings-panel').hidden){$('group-panel').hidden=true;clearSelection();}});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 window.addEventListener('pagehide',()=>{headerObserver.disconnect();Object.keys(state.controllers).forEach(cancel);clearTimeout(debounce);clearTimeout(state.spinTimer);state.locationVersion++;state.marker?.remove();state.map?.remove();});
 function renderCatalogTotals() {

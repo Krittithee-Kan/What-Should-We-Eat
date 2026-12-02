@@ -9,25 +9,25 @@
     "other": 244,
     "tang_sin": 29
   },
-  "branch_menu_items": 2097,
-  "captured_at": "2026-12-02T15:14:36.585644+00:00",
+  "branch_menu_items": 2188,
+  "captured_at": "2026-12-02T15:46:40.629711+00:00",
   "files": {
-    "catalog.sql": "fff213583d8480f307bc226210f8184971d1bd7c2c8311835b5217ab9027f279"
+    "catalog.sql": "578304513f51a79a3672889b4ffa54b05925c35be9f85e5101e4c9b764127c8f"
   },
   "restaurants": 470,
   "separate_brand_menu_rows": 125,
   "table_counts": {
-    "audit.menu_evidence": 2097,
+    "audit.menu_evidence": 2188,
     "audit.restaurant_evidence": 470,
-    "audit.sources": 685,
+    "audit.sources": 704,
     "public.cuisines": 7,
     "public.dish_types": 15,
-    "public.menu_items": 2097,
+    "public.menu_items": 2188,
     "public.parent_locations": 13,
     "public.restaurant_area_assignments": 470,
     "public.restaurants": 470,
     "public.zip_menu_catalog": 125,
     "public.zip_restaurants": 5
   },
-  "unknown_branch_prices": 692
+  "unknown_branch_prices": 702
 }

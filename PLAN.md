@@ -209,3 +209,13 @@ area controls and Spinny. Install both account and management schemas; support
 Italian in database imports and presentation. Verify authentication and restoration
 against an isolated PostgreSQL database, then commit as `merge conflict` and push
 main as explicitly requested.
+
+### Italian menu fill 07
+
+Collect real additional Italian dishes for existing restaurants, prioritizing small menus. Reuse saved branch evidence before fresh public search; avoid concentrating additions in Anya. Preserve IDs, original rows, areas and ZIP statuses. Use supported western cuisine; no schema or UI change. Separate Thai/Japanese fusion from Italian preparations. Back up and import a separate additive batch, then verify the live app.
+
+Scope update: also fill previously menu-empty branches. Current repository already supports Italian and publishes a sanitized SQL seed; use Italian for appropriate new dishes, preserve current area assignments, refresh the shared seed and verify clean-database replay before the user-authorized commit/push.
+
+### Settings dropdown
+
+Use an accessible gear icon beside the current account/login position. Place existing 3D and Show labels actions in a dropdown as on/off switches, with Logout last for authenticated users. Guests retain Log in in its current position next to the gear. Preserve existing map/auth logic and appearance. Support keyboard focus, Escape and outside-click dismissal; test desktop/mobile and guest/auth states.
