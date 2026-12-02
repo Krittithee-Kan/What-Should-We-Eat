@@ -13,8 +13,12 @@ def _contains_thai_letters_or_digits(text):
 
 
 def test_sample_dataset_is_complete_and_english():
-    assert len(SAMPLE_RESTAURANTS) == 200
-    assert sum(len(restaurant["menu"]) for restaurant in SAMPLE_RESTAURANTS) == 1784
+    assert len(SAMPLE_RESTAURANTS) == 206
+    assert sum(len(restaurant["menu"]) for restaurant in SAMPLE_RESTAURANTS) == 1800
+    assert [restaurant["id"] for restaurant in SAMPLE_RESTAURANTS[-6:]] == [
+        f"r{number}" for number in range(201, 207)
+    ]
+    assert len({restaurant["id"] for restaurant in SAMPLE_RESTAURANTS}) == 206
 
     content = [restaurant["name"] for restaurant in SAMPLE_RESTAURANTS]
     content.extend(
