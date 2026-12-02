@@ -41,7 +41,7 @@
 - Install: `pip install -r requirements.txt`
 - Run web app: `python -m app.web`, then open `http://localhost:5173`
 - Test: `pytest`
-- Sample data: `app/sample/restaurants.py` includes 200 restaurants and 1,784
+- Sample data: `app/sample/restaurants.py` includes 206 restaurants and 1,800
   dishes with English display names; the web app loads it automatically.
 
 ## Reused work and limitations
