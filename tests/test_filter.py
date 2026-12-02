@@ -18,7 +18,7 @@ def test_filter_without_selected_filters_returns_all_restaurants():
     assert filter_restaurants(SAMPLE_RESTAURANTS, {}) == SAMPLE_RESTAURANTS
     assert filter_restaurants(SAMPLE_RESTAURANTS, None) == SAMPLE_RESTAURANTS
 
-
+# Restaurant is r9, filters are price 59 and 60 and category "other", expected that the restaurant is filtered away and filtered in.
 def test_filter_by_max_price_includes_the_limit():
     restaurant = _restaurant_by_id("r9")
     filters = {"max_price": 60, "categories": ["other"]}

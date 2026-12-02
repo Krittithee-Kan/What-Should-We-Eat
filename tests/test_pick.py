@@ -28,7 +28,7 @@ def test_pick_restaurant_rejects_random_numbers_outside_unit_interval(
     with pytest.raises(ValueError):
         pick_restaurant(SAMPLE_RESTAURANTS, random_number)
 
-
+# I want noodles, random number picks the first restaurant in the sample that has noodles
 def test_choose_restaurant_returns_a_filtered_restaurant_and_its_matching_dishes():
     restaurant, dishes = choose_restaurant(
         SAMPLE_RESTAURANTS,

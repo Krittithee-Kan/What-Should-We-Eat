@@ -23,7 +23,7 @@ def _valid_restaurant(**overrides):
     restaurant.update(overrides)
     return restaurant
 
-
+# Pad Thai and Khao neuw Kai, valid restaurant and food.
 def test_accepts_a_complete_restaurant_with_multiple_dishes():
     restaurant = _valid_restaurant(
         name="  Siam Kitchen  ",
