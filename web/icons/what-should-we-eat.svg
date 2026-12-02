@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title id="title">What Should We Eat? — the meal wheel</title>
+  <rect x=".75" y=".75" width="62.5" height="62.5" rx="18" fill="#FBEAF2" stroke="#F0D3E1" stroke-width="1.5"/>
+  <circle cx="34" cy="34" r="21" fill="#FFFDFB"/>
+  <circle cx="34" cy="34" r="20.5" stroke="#C98DA9" stroke-width="1.5"/>
+  <path d="M34 34V18a16 16 0 0 1 16 16Z" fill="#E9B6CF"/>
+  <path d="M34 34h16a16 16 0 0 1-16 16Z" fill="#F3DCA9"/>
+  <path d="M34 34v16a16 16 0 0 1-16-16Z" fill="#D1E3D9"/>
+  <path d="M34 34H18a16 16 0 0 1 16-16Z" fill="#F8E6EE"/>
+  <path d="M34 18v32M18 34h32" stroke="#FFFDFB" stroke-width="2"/>
+  <circle cx="34" cy="34" r="5.5" fill="#FFFDFB"/>
+  <circle cx="34" cy="34" r="2.5" fill="#8A3F60"/>
+  <path d="M29.7 11.8a1.2 1.2 0 0 1 1.1-1.8h6.4a1.2 1.2 0 0 1 1.1 1.8L35 18.4a1.1 1.1 0 0 1-2 0Z" fill="#8A3F60"/>
+  <path d="M6 23v7a3 3 0 0 0 6 0v-7M9 23v22" stroke="#8A3F60" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

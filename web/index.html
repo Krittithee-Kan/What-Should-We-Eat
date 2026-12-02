@@ -1,115 +1,60 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <title>What Should We Eat?</title>
-    <link rel="stylesheet" href="/styles.css?v=20261202-1" />
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <div class="brand-mark" aria-hidden="true">WE</div>
-        <div class="brand-copy">
-          <h1>What Should We Eat?</h1>
-          <p>Make your next meal an easy decision</p>
-        </div>
-        <div class="topbar-actions">
-          <div class="dataset-count" id="dataset-count">Loading restaurants…</div>
-          <button class="button button-secondary manage-open" id="manage-open" type="button">Manage restaurants</button>
-        </div>
-      </header>
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fcf9fa"><title>What Should We Eat?</title>
+<link rel="icon" href="/icons/what-should-we-eat.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png?v=2" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" sizes="180x180">
+<link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=9">
+<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=13"></script>
+</head>
+<body>
+<header class="header">
+  <a href="/" class="brand"><img class="brand-icon" src="/icons/what-should-we-eat.svg?v=2" width="40" height="40" alt=""><span>What Should We Eat?</span></a>
+  <div class="catalog-stats" id="catalog-stats" role="status" aria-atomic="true" title="Total restaurants and branch menu items in the catalog, including menus without prices.">Loading catalog totals…</div>
+</header>
+<main class="explorer">
+<aside class="sidebar" aria-label="Find restaurants">
+<div class="sidebar-heading"><div><p class="eyebrow">AROUND SALAYA</p><h1>What are you craving?</h1></div></div>
+<section class="meal-result" id="meal-result" aria-label="Dish wheel">
+  <div class="wheel-stage" aria-hidden="true"><div class="wheel" id="wheel"></div><div class="wheel-center"><strong id="wheel-count">0</strong><span>DISHES</span></div><div class="wheel-pointer"></div></div>
+  <div class="meal-copy" role="status" aria-live="polite" aria-atomic="true"><p class="eyebrow" id="result-eyebrow">READY WHEN YOU ARE</p><h2 id="result-title">Let the wheel decide.</h2><p id="result-detail">Choose your filters, then spin for a dish.</p></div>
+</section>
+<div class="sidebar-scroll">
+<form id="filters" autocomplete="off">
 
-      <main class="workspace">
-        <aside class="filters" aria-label="Restaurant filters">
-          <div class="filter-scroll">
-            <h2>What are you craving?</h2>
-            <p class="intro">Choose as many as you like, or leave everything open.</p>
-
-            <section class="filter-section" aria-labelledby="price-heading">
-              <div class="section-heading">
-                <h3 id="price-heading">Price range</h3>
-              </div>
-              <div class="price-range">
-                <label for="min-price">Min price (฿)
-                  <input id="min-price" type="number" min="0" step="any" inputmode="decimal" placeholder="Min price" aria-describedby="price-error" />
-                </label>
-                <span aria-hidden="true">—</span>
-                <label for="max-price">Max price (฿)
-                  <input id="max-price" type="number" min="0" step="any" inputmode="decimal" placeholder="Max price" aria-describedby="price-error" />
-                </label>
-              </div>
-              <p id="price-error" role="alert" hidden></p>
-            </section>
-
-            <section class="filter-section" aria-labelledby="cuisine-heading">
-              <h3 id="cuisine-heading">Cuisine</h3>
-              <div class="chip-grid" id="cuisine-chips"></div>
-            </section>
-
-            <section class="filter-section" aria-labelledby="category-heading">
-              <h3 id="category-heading">Dish type</h3>
-              <div class="chip-grid" id="category-chips"></div>
-            </section>
-          </div>
-
-          <div class="filter-actions">
-            <button class="button button-primary" id="spin-matches" type="button">Spin my matches</button>
-            <div class="secondary-actions">
-              <button class="button button-secondary" id="surprise" type="button">Surprise me</button>
-              <button class="button button-secondary" id="reset" type="button">Reset</button>
-            </div>
-          </div>
-        </aside>
-
-        <section class="results" aria-labelledby="results-heading">
-          <div class="results-heading-row">
-            <h2 id="results-heading">Matching restaurants</h2>
-            <p id="match-count" aria-live="polite"></p>
-          </div>
-
-          <section class="result-card" aria-live="polite" aria-atomic="true">
-            <div class="result-copy">
-              <p class="eyebrow" id="result-eyebrow">Ready when you are</p>
-              <h2 id="result-title">Set your filters, then spin for a dish</h2>
-              <p id="result-detail">Ready to pick your next meal</p>
-            </div>
-            <div class="wheel-stage" aria-hidden="true">
-              <div class="wheel-pointer"></div>
-              <div class="wheel" id="wheel"></div>
-              <div class="wheel-center"><strong id="wheel-count">0</strong><span>DISHES</span></div>
-            </div>
-          </section>
-
-          <div class="restaurant-list" id="restaurant-list" tabindex="0" aria-label="Matching restaurant list"></div>
-        </section>
-      </main>
-    </div>
-    <dialog class="manage-dialog" id="manage-dialog" aria-labelledby="manage-heading">
-      <div class="manage-header">
-        <h2 id="manage-heading">Manage restaurants</h2>
-        <button class="button button-secondary" id="manage-close" type="button">Close</button>
-      </div>
-      <p class="manage-notice" id="manage-notice" role="status" hidden></p>
-
-      <form class="add-form" id="add-form" novalidate>
-        <h3>Add a restaurant</h3>
-        <label class="field">
-          <span>Restaurant name</span>
-          <input id="add-name" type="text" autocomplete="off" />
-        </label>
-        <div class="dish-rows" id="dish-rows"></div>
-        <ul class="form-errors" id="form-errors" hidden></ul>
-        <div class="add-actions">
-          <button class="button button-secondary" id="add-dish" type="button">+ Add another dish</button>
-          <button class="button button-primary" type="submit">Save restaurant</button>
-        </div>
-      </form>
-
-      <h3 class="saved-heading">Saved restaurants</h3>
-      <ul class="manage-list" id="manage-list"></ul>
-    </dialog>
-    <script type="module" src="/app.js?v=20261202-1"></script>
-  </body>
-</html>
+<div class="two-col"><label>Min budget (฿)<input name="min_price" type="number" min="0" step="any" placeholder="Any"></label><label>Max budget (฿)<input name="max_price" type="number" min="0" step="any" placeholder="Any"></label></div>
+<p class="filter-hint">Choose as many as you like, or leave everything open.</p>
+<fieldset class="chip-section"><legend>Cuisine</legend><div class="chip-grid" id="cuisine-chips"></div></fieldset>
+<fieldset class="chip-section"><legend>Dish type</legend><div class="chip-grid" id="category-chips"></div></fieldset>
+<details><summary>Distance & more filters</summary>
+<label class="distance-label" for="distance">Maximum distance (km)
+<input id="distance" name="distance_km" type="number" min="0.1" max="10" step="any" inputmode="decimal" placeholder="Any distance" aria-describedby="distance-help"></label>
+<p class="filter-hint" id="distance-help">Straight-line distance, up to 10 km. For example: 0.5 or 2.</p>
+<fieldset class="chip-section"><legend>Area</legend><div class="chip-grid area-chips" id="area-chips"></div></fieldset>
+</details>
+<div class="filter-footer"><span id="reference">Distances from campus center</span><button type="reset" class="text-button">Reset</button></div>
+</form>
+<p id="filter-error" class="error" role="alert" hidden></p>
+<div class="list-heading"><h2 id="count">Finding restaurants…</h2><span>Nearest first</span></div>
+<div id="restaurant-list" class="restaurant-list" aria-label="Matching restaurants"></div>
+<footer class="sidebar-footer">Local restaurant data · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer>
+</div>
+<div class="picker-actions"><button type="button" class="primary" id="random">Spin my matches</button><button type="button" class="surprise-button" id="surprise">Surprise me</button><p id="picker-hint">Spin uses your filters. Surprise me explores the full menu list.</p></div>
+</aside>
+<section class="map-area" id="map-area" aria-label="Restaurant map">
+<div id="map" aria-label="Interactive map of Salaya"></div>
+<div class="map-tools"><button id="location">Use my location</button><button id="reset-view" aria-label="Reset map to your location, or campus if location is unavailable">Reset view</button><button id="buildings" aria-pressed="true">3D on</button></div>
+<div id="map-notice" role="status" class="map-notice" hidden></div>
+<div class="map-bottom"><span id="origin-label">Use my location to show where you are</span></div>
+<aside id="detail" class="detail" hidden aria-label="Selected restaurant">
+<div class="sheet-grip" id="sheet-grip"><button id="sheet-expand" aria-expanded="true">Restaurant details</button><button id="close-detail" aria-label="Close restaurant details">×</button></div>
+<div class="detail-scroll" id="detail-scroll"><div id="detail-content"></div><section id="menu-section"><h3>Menu</h3><div id="menu-list"></div></section></div>
+<div class="map-handoff"><a id="navigate" class="primary navigate" target="_blank" rel="noopener">Open in Google Maps <span aria-hidden="true">↗</span></a></div>
+</aside>
+<div id="group-panel" class="group-panel" hidden><button id="close-group" aria-label="Close restaurant group">×</button><h2>At this location</h2><p>These restaurants share a mapped location.</p><div id="group-list"></div></div>
+</section>
+</main>
+<noscript>This map needs JavaScript. The local data remains available through the Python API.</noscript>
+</body></html>
