@@ -1,5 +1,6 @@
 // Presentation only. Python validates input; PostgreSQL owns catalog persistence.
 import { locationPicker } from './location-picker.js?v=1';
+import { changeVotes } from './manage-votes.js?v=1';
 const $ = id => document.getElementById(id);
 const state = { choices: null, editing: null, busy: false, listVersion: 0, searchTimer: null, loadVersion: 0, showDeleted: false };
 const node = (tag, text, className) => {
@@ -21,6 +22,13 @@ async function request(path, payload) {
 }
 const pin = locationPicker({container:$('pin-map'),latitude:$('edit-latitude'),longitude:$('edit-longitude'),
   status:$('pin-status'),gpsButton:$('pin-gps'),manual:$('pin-manual'),isBusy:()=>state.busy});
+// Every change waits for votes; when one is approved, refresh the map and the list.
+const votes = changeVotes({section:$('change-votes'),notice:text=>notice(text),isBusy:()=>state.busy,
+  onApplied:async()=>{window.dispatchEvent(new Event('restaurant-catalog-updated'));await refreshList();}});
+async function afterChange(sent) {
+  if(sent.applied)window.dispatchEvent(new Event('restaurant-catalog-updated'));
+  await Promise.all([refreshList(),votes.refresh()]);
+}
 function notice(text) { $('manage-notice').textContent=text; $('manage-notice').hidden=!text; }
 function errors(messages=[]) {
   $('form-errors').replaceChildren(...messages.map(text=>node('li',text)));
@@ -69,7 +77,7 @@ function fillForm(restaurant=null) {
   $('dish-rows').replaceChildren();
   (restaurant?.menu || []).forEach(addDish);
   $('restaurant-form-heading').textContent=restaurant?'Edit restaurant':'Add a restaurant';
-  $('save-restaurant').textContent=restaurant?'Save changes':'Save restaurant';
+  $('save-restaurant').textContent=restaurant?'Send edit for voting':'Send new restaurant for voting';
   $('cancel-edit').hidden=!restaurant;errors();
   pin.showFromInputs();
 }
@@ -141,34 +149,32 @@ async function deleteRestaurant(restaurant,button) {
     finally{button.disabled=false;}
     return;
   }
-  setBusy(true);notice('Deleting restaurant…');
+  setBusy(true);notice('Sending delete for voting…');
   try {
-    await request('/api/manage/restaurants/delete',{id:restaurant.id,revision:button.dataset.revision});
+    const sent=await request('/api/manage/restaurants/delete',{id:restaurant.id,revision:button.dataset.revision});
     if(state.editing?.id===restaurant.id)fillForm();
-    notice(`Deleted “${restaurant.name}”.`);
-    window.dispatchEvent(new Event('restaurant-catalog-updated'));
-    await refreshList();
+    notice(sent.message);
+    await afterChange(sent);
   }catch(error){notice(error.message);}
   finally{setBusy(false);}
 }
 async function restoreRestaurant(restaurant) {
   if(state.busy)return;
-  setBusy(true);notice('Restoring restaurant…');
+  setBusy(true);notice('Sending restore for voting…');
   try {
-    await request('/api/manage/restaurants/restore',{id:restaurant.id,revision:restaurant.revision});
-    notice(`Restored “${restaurant.name}” with its menus.`);
-    window.dispatchEvent(new Event('restaurant-catalog-updated'));await refreshList();
+    const sent=await request('/api/manage/restaurants/restore',{id:restaurant.id,revision:restaurant.revision});
+    notice(sent.message);
+    await afterChange(sent);
   }catch(error){notice(error.message);}
   finally{setBusy(false);}
 }
 async function save(event) {
   event.preventDefault();if(state.busy)return;
-  const payload=readForm(),action=state.editing?'update':'add';setBusy(true);errors();notice('Saving restaurant…');
+  const payload=readForm(),action=state.editing?'update':'add';setBusy(true);errors();notice('Sending for voting…');
   try {
-    const saved=await request('/api/manage/restaurants/'+action,payload);
-    fillForm();notice(`Saved “${saved.name}”.`);
-    window.dispatchEvent(new Event('restaurant-catalog-updated'));
-    await refreshList();
+    const sent=await request('/api/manage/restaurants/'+action,payload);
+    fillForm();notice(sent.message);
+    await afterChange(sent);
   }catch(error){notice('');errors(error.errors||[error.message]);}
   finally{setBusy(false);}
 }
@@ -180,7 +186,7 @@ async function open() {
   setBusy(true);
   $('manage-dialog').focus();
   try {
-    await refreshList();if(version!==state.loadVersion)return;
+    await Promise.all([refreshList(),votes.refresh()]);if(version!==state.loadVersion)return;
     fillForm();$('add-form').hidden=false;notice('');
   }catch(error){notice(error.message);}
   finally{setBusy(false);}

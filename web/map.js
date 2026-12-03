@@ -255,7 +255,7 @@ async function select(id, provided, meal=null) {
 function renderDetail() {
   const row=state.selected; const content=$('detail-content'); content.replaceChildren();
   if(state.meal){
-    const chosen=element('section',null,'selected-meal');
+    const chosen=element('section',null,'selected-meal');chosen.dataset.menuItemId=state.meal.menu_item_id||'';
     const copy=element('div',null,'selected-meal-copy');
     copy.append(element('p',state.meal.is_demo?'YOUR MENU · DEMO':'YOUR MENU','eyebrow'),element('h3',state.meal.dish_name),element('p',state.meal.price_label??`฿${state.meal.price_thb}`));
     if(state.meal.surprise)copy.append(element('p','Surprise me · selected without filters'));
@@ -277,7 +277,7 @@ function renderDetail() {
   $('menu-section').hidden=false;
   if(!row.menu_items.length && !row.brand_menu_items?.length)$('menu-list').append(element('p','No menu data available yet.','meta'));
   if(row.menu_items.some(item=>item.price_status==='source_listed'))$('menu-list').append(element('p','Menu-listed prices may have changed. Confirm the final price with the restaurant.','meta'));
-  row.menu_items.forEach(item=>{const line=element('div',null,'menu-row'),listed=item.listed_price_thb??item.price_thb;line.append(element('span',item.name+(item.variant?` · ${item.variant}`:'')+(item.is_demo?' · demo':'')+(item.sales_channel && item.sales_channel!=='unknown'?` · ${item.sales_channel}`:'')),element('span',listed == null?'':`${item.price_type==='starting_at'?'From ':''}฿${listed}${item.price_type==='promotion'?' · Promotion':''}`));$('menu-list').append(line);});
+  row.menu_items.forEach(item=>{const line=element('div',null,'menu-row');line.dataset.menuItemId=item.id;const listed=item.listed_price_thb??item.price_thb;line.append(element('span',item.name+(item.variant?` · ${item.variant}`:'')+(item.is_demo?' · demo':'')+(item.sales_channel && item.sales_channel!=='unknown'?` · ${item.sales_channel}`:'')),element('span',listed == null?'':`${item.price_type==='starting_at'?'From ':''}฿${listed}${item.price_type==='promotion'?' · Promotion':''}`));$('menu-list').append(line);});
   if(row.brand_menu_items?.length){
     $('menu-list').append(element('h3','Brand menu'),element('p','Brand-listed prices. Availability and prices at this branch are unconfirmed.','meta'));
     row.brand_menu_items.forEach(item=>{const line=element('div',null,'menu-row');line.append(element('span',item.name+(item.variant?` · ${item.variant}`:'')),element('span',item.price_thb==null?'':`${item.price_type==='starting_at'?'From ':''}฿${item.price_thb}${item.price_type==='promotion'?' · Promotion':''}`));$('menu-list').append(line);});

@@ -28,6 +28,7 @@ from app.logic.web import (
 from app.logic.price_range import PriceRangeError
 from app.logic.manage import InvalidForm
 from app.data import restaurant_admin
+from app.data import restaurant_changes
 from app.auth.accounts import AccountError, AccountService
 from app.auth.memory_users import MemoryUserRepository
 from app.auth.sessions import COOKIE_NAME, SESSION_SECONDS, SessionStore
@@ -312,6 +313,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                     response = restaurant_admin.bootstrap(query.get('search', [''])[0], query.get('deleted', ['0'])[0] == '1')
                 elif url.path == '/api/manage/restaurant':
                     response = restaurant_admin.detail(parse_qs(url.query).get('id', [None])[0])
+                elif url.path == '/api/manage/changes':
+                    response = restaurant_changes.pending(_sessions.get(self._session_token()))
                 else:
                     self._send_json(404, {'error': 'Not found'})
                     return
@@ -386,6 +389,14 @@ class WebHandler(SimpleHTTPRequestHandler):
                 if not 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000:
                     self._send_json(413, {'error': 'Restaurant data is too large or missing.'})
                     return
+                user = _sessions.get(self._session_token())
+                # Every change waits for votes from different logged-in users before it happens.
+                if self.path == '/api/manage/changes/vote':
+                    self._send_json(200, restaurant_changes.vote(self._read_json().get('change_id'), user))
+                    return
+                if self.path == '/api/manage/changes/withdraw':
+                    self._send_json(200, restaurant_changes.withdraw(self._read_json().get('change_id'), user))
+                    return
                 actions = {'/api/manage/restaurants/add': 'add',
                            '/api/manage/restaurants/update': 'update',
                            '/api/manage/restaurants/delete': 'delete',
@@ -394,7 +405,7 @@ class WebHandler(SimpleHTTPRequestHandler):
                 if action is None:
                     self._send_json(404, {'error': 'Not found'})
                     return
-                self._send_json(200, restaurant_admin.mutate(action, self._read_json()))
+                self._send_json(200, restaurant_changes.propose(action, self._read_json(), user))
                 return
             payload = self._read_json()
             if self.path.startswith("/api/map/"):

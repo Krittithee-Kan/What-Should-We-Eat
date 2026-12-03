@@ -6,16 +6,17 @@
 <link rel="icon" href="/assets/spinny/128/spinny-default.png?v=1" type="image/png" sizes="128x128">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" sizes="180x180">
 <link rel="stylesheet" href="/vendor/maplibre-gl.css"><link rel="stylesheet" href="/map.css?v=12">
-<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=21"></script>
+<script defer src="/vendor/maplibre-gl.js"></script><script defer src="/map.js?v=22"></script>
 <link rel="stylesheet" href="/manage.css?v=3">
-<script type="module" src="/manage.js?v=5"></script>
+<script type="module" src="/manage.js?v=6"></script>
 <link rel="stylesheet" href="/account.css?v=6">
 <script defer src="/account.js?v=5"></script>
 <link rel="stylesheet" href="/reviews.css?v=2">
 <script defer src="/reviews.js?v=2"></script>
-<link rel="stylesheet" href="/menu-reports.css?v=1">
-<script defer src="/menu-reports.js?v=1"></script>
+<link rel="stylesheet" href="/menu-reports.css?v=2">
+<script defer src="/menu-reports.js?v=2"></script>
 <link rel="stylesheet" href="/location-picker.css?v=1">
+<link rel="stylesheet" href="/manage-votes.css?v=1">
 </head>
 <body>
 <header class="header">
@@ -90,8 +91,9 @@
         <h2 id="manage-heading">Manage restaurants</h2>
         <button class="button button-secondary" id="manage-close" type="button">Close</button>
       </div>
-      <p class="manage-help">Add or edit the restaurants and branch menus shown on the map.</p>
+      <p class="manage-help">Add or edit the restaurants and branch menus shown on the map. Every change needs 5 votes from different users before it happens.</p>
       <p class="manage-notice" id="manage-notice" role="status" hidden></p>
+      <section class="change-votes" id="change-votes" aria-label="Changes waiting for votes" hidden></section>
 
       <form class="add-form" id="add-form" novalidate>
         <h3 id="restaurant-form-heading">Add a restaurant</h3>
