@@ -255,7 +255,7 @@ async function select(id, provided, meal=null) {
 function renderDetail() {
   const row=state.selected; const content=$('detail-content'); content.replaceChildren();
   if(state.meal){
-    const chosen=element('section',null,'selected-meal');
+    const chosen=element('section',null,'selected-meal');chosen.dataset.menuItemId=state.meal.menu_item_id||'';
     const copy=element('div',null,'selected-meal-copy');
     copy.append(element('p',state.meal.is_demo?'YOUR MENU · DEMO':'YOUR MENU','eyebrow'),element('h3',state.meal.dish_name),element('p',state.meal.price_label??`฿${state.meal.price_thb}`));
     if(state.meal.surprise)copy.append(element('p','Surprise me · selected without filters'));
@@ -277,7 +277,7 @@ function renderDetail() {
   $('menu-section').hidden=false;
   if(!row.menu_items.length && !row.brand_menu_items?.length)$('menu-list').append(element('p','No menu data available yet.','meta'));
   if(row.menu_items.some(item=>item.price_status==='source_listed'))$('menu-list').append(element('p','Menu-listed prices may have changed. Confirm the final price with the restaurant.','meta'));
-  row.menu_items.forEach(item=>{const line=element('div',null,'menu-row'),listed=item.listed_price_thb??item.price_thb;line.append(element('span',item.name+(item.variant?` · ${item.variant}`:'')+(item.is_demo?' · demo':'')+(item.sales_channel && item.sales_channel!=='unknown'?` · ${item.sales_channel}`:'')),element('span',listed == null?'':`${item.price_type==='starting_at'?'From ':''}฿${listed}${item.price_type==='promotion'?' · Promotion':''}`));$('menu-list').append(line);});
+  row.menu_items.forEach(item=>{const line=element('div',null,'menu-row');line.dataset.menuItemId=item.id;const listed=item.listed_price_thb??item.price_thb;line.append(element('span',item.name+(item.variant?` · ${item.variant}`:'')+(item.is_demo?' · demo':'')+(item.sales_channel && item.sales_channel!=='unknown'?` · ${item.sales_channel}`:'')),element('span',listed == null?'':`${item.price_type==='starting_at'?'From ':''}฿${listed}${item.price_type==='promotion'?' · Promotion':''}`));$('menu-list').append(line);});
   if(row.brand_menu_items?.length){
     $('menu-list').append(element('h3','Brand menu'),element('p','Brand-listed prices. Availability and prices at this branch are unconfirmed.','meta'));
     row.brand_menu_items.forEach(item=>{const line=element('div',null,'menu-row');line.append(element('span',item.name+(item.variant?` · ${item.variant}`:'')),element('span',item.price_thb==null?'':`${item.price_type==='starting_at'?'From ':''}฿${item.price_thb}${item.price_type==='promotion'?' · Promotion':''}`));$('menu-list').append(line);});
@@ -335,22 +335,18 @@ function drawAccuracy() {
 }
 function setLocationBusy(busy) {
   $('location').setAttribute('aria-busy',String(busy));
-  const button=$('settings-location');
-  button.disabled=busy;
-  button.setAttribute('aria-busy',String(busy));
-  button.textContent=busy?'Finding your location…':'Use my location';
 }
 function locate() {
   if(!navigator.geolocation){message('Your location is unavailable in this browser. You can still browse and open Google Maps.');return;}
   const version=++state.locationVersion;
-  setLocationBusy(true);message('Allow location in your browser prompt. You can retry with Use my location in Settings.');
+  setLocationBusy(true);message('Allow location in your browser prompt. You can retry with My location in the area menu.');
   navigator.geolocation.getCurrentPosition(position=>{
     if(version!==state.locationVersion)return;
     setLocationBusy(false);message('');
     setLocation({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});
   },error=>{
     if(version!==state.locationVersion)return;
-    setLocationBusy(false);message(error.code===1?'Location permission denied. Allow location for this site in your browser settings, then choose Use my location in Settings. You can still spin.':'Could not find your location. Try Use my location in Settings again.');
+    setLocationBusy(false);message(error.code===1?'Location permission denied. Allow location for this site in your browser settings, then choose My location in the area menu. You can still spin.':'Could not find your location. Try My location in the area menu again.');
   },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
 function toggleSheet(){const collapsed=$('detail').classList.toggle('collapsed');$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}
@@ -360,10 +356,6 @@ $('filters').addEventListener('input',()=>{invalidate();clearTimeout(debounce);d
 $('filters').addEventListener('reset',()=>{clearTimeout(debounce);state.cuisines.clear();state.dishTypes.clear();state.areas.clear();createChips(state.data.cuisine_choices,state.cuisines,'cuisine-chips');createChips(state.data.dish_type_choices,state.dishTypes,'category-chips');createChips(state.data.area_choices,state.areas,'area-chips');setTimeout(refresh,0);});
 $('random').onclick=()=>spinDish(false);$('surprise').onclick=()=>spinDish(true);$('close-detail').onclick=clearSelection;$('close-group').onclick=()=>$('group-panel').hidden=true;
 $('location').onchange=goToArea;$('reset-view').onclick=()=>{ $('location').value='';state.map?.easeTo({center:[(state.origin||state.data.center).longitude,(state.origin||state.data.center).latitude],zoom:state.origin?15:14.5,pitch:state.threeD?55:0,bearing:-18,padding:{top:0,bottom:0,left:0,right:0},duration:reducedMotion?0:700});};
-$('settings-location').addEventListener('click',()=>{
-  locate();
-  if(innerWidth<=700)$('map-area').scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:'start'});
-});
 $('buildings').onclick=()=>{state.threeD=!state.threeD;$('buildings').querySelector('.switch-status').textContent=state.threeD?'ON':'OFF';$('buildings').setAttribute('aria-checked',String(state.threeD));if(state.ready && state.map.getLayer('buildings-3d'))state.map.setLayoutProperty('buildings-3d','visibility',state.threeD?'visible':'none');state.map?.easeTo({pitch:state.threeD?55:0,duration:reducedMotion?0:500});};
 $('toggle-area-labels').onclick=()=>{state.areaLabelsVisible=!state.areaLabelsVisible;$('toggle-area-labels').querySelector('.switch-status').textContent=state.areaLabelsVisible?'ON':'OFF';$('toggle-area-labels').setAttribute('aria-checked',String(state.areaLabelsVisible));updateAreaLabels();};
 $('sheet-expand').onclick=toggleSheet;let touchY=null;$('sheet-grip').addEventListener('touchstart',event=>touchY=event.touches[0].clientY,{passive:true});$('sheet-grip').addEventListener('touchend',event=>{if(touchY!==null && Math.abs(event.changedTouches[0].clientY-touchY)>40){const collapsed=event.changedTouches[0].clientY>touchY;$('detail').classList.toggle('collapsed',collapsed);$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}touchY=null;},{passive:true});

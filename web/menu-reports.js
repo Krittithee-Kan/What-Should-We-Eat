@@ -6,6 +6,7 @@
   let data = null;
   let formOpen = false;
   let notice = null;
+  let preset = null;
 
   const el = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -65,7 +66,7 @@
   function describe(report) {
     const what = el("div", null, "report-what");
     if (report.kind === "price_change") {
-      what.append(el("span", "Price change", "report-tag"),
+      what.append(el("span", report.old_price == null ? "Add price" : "Price change", "report-tag"),
         el("strong", report.variant ? `${report.dish} (${report.variant})` : report.dish),
         el("span", `${baht(report.old_price)} → ${baht(report.new_price)}`, "report-price"));
     } else {
@@ -149,6 +150,8 @@
     kinds.setAttribute("role", "radiogroup");
     kinds.setAttribute("aria-label", "What changed?");
     let kind = data.menu.length ? "price_change" : "new_dish";
+    const start = preset;
+    preset = null;
     const priceFields = el("div", null, "report-fields");
     const dishFields = el("div", null, "report-fields");
 
@@ -157,7 +160,8 @@
       label: `${item.variant ? `${item.name} (${item.variant})` : item.name} — ${baht(item.price_thb)}`,
     })), "Choose a dish");
     const newPrice = priceInput();
-    priceFields.append(field("Dish", dishSelect), field("New price (baht)", newPrice));
+    priceFields.append(field("Dish", dishSelect), field("Price (baht)", newPrice));
+    if (start && data.menu.some((item) => item.id === start)) dishSelect.value = start;
 
     const name = el("input");
     name.maxLength = 120; name.placeholder = "e.g. Pad Kra Pao Moo";
@@ -169,7 +173,7 @@
     dishFields.append(field("Dish name", name), field("Size or option", variant),
       field("Food type", cuisine), field("Kind of dish", category), field("Price (baht)", dishPrice));
 
-    const buttons = [["price_change", "Price changed"], ["new_dish", "New dish"]].map(([value, text]) => {
+    const buttons = [["price_change", "Price changed or missing"], ["new_dish", "New dish"]].map(([value, text]) => {
       const button = el("button", text, "kind");
       button.type = "button";
       button.setAttribute("role", "radio");
@@ -246,6 +250,45 @@
       parts.push(open);
     }
     section.replaceChildren(...parts);
+    addPriceLinks();
+  }
+
+  // Open the report form with one dish already chosen, then jump to the price box.
+  function openPriceForm(menuItemId) {
+    preset = menuItemId;
+    formOpen = true;
+    notice = null;
+    render(data);
+    const price = section.querySelector(".report-form input[type=number]");
+    if (price) {
+      section.querySelector(".report-form").scrollIntoView({ block: "center", behavior: "smooth" });
+      price.focus({ preventScroll: true });
+    }
+  }
+
+  function priceLink(menuItemId, text) {
+    const link = el("button", text, "add-price");
+    link.type = "button";
+    link.addEventListener("click", () => openPriceForm(menuItemId));
+    return link;
+  }
+
+  // Dishes with no price get a link for logged-in users. The price still needs confirmations.
+  function addPriceLinks() {
+    if (!data || !data.logged_in) return;
+    const unpriced = new Set(data.menu.filter((item) => item.price_thb == null).map((item) => item.id));
+    document.querySelectorAll("#menu-list .menu-row[data-menu-item-id]").forEach((row) => {
+      const price = row.lastElementChild;
+      if (!unpriced.has(row.dataset.menuItemId) || !price || price.textContent || price.querySelector(".add-price")) return;
+      price.append(priceLink(row.dataset.menuItemId, "Add price"));
+    });
+    const meal = document.querySelector("#detail-content .selected-meal[data-menu-item-id]");
+    const copy = meal && meal.querySelector(".selected-meal-copy");
+    if (copy && unpriced.has(meal.dataset.menuItemId) && !copy.querySelector(".add-price")) {
+      const line = el("p", null, "add-price-line");
+      line.append(priceLink(meal.dataset.menuItemId, "Know the price? Add it"));
+      copy.append(line);
+    }
   }
 
   document.addEventListener("wswe:restaurant", (event) => {

@@ -89,6 +89,8 @@ def start():
         sql((HERE / 'review_schema.sql').read_text())
     if (HERE / 'report_schema.sql').exists():
         sql((HERE / 'report_schema.sql').read_text())
+    if (HERE / 'change_schema.sql').exists():
+        sql((HERE / 'change_schema.sql').read_text())
     sql('SET standard_conforming_strings=on; ALTER ROLE wswe_app PASSWORD '
         + literal(values['WSWE_APP_PASSWORD']) + ';')
     print('Database is healthy. Credentials: ' + str(ENV))

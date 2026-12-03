@@ -28,6 +28,7 @@ from app.logic.web import (
 from app.logic.price_range import PriceRangeError
 from app.logic.manage import InvalidForm
 from app.data import restaurant_admin
+from app.data import restaurant_changes
 from app.auth.accounts import AccountError, AccountService
 from app.auth.memory_users import MemoryUserRepository
 from app.auth.sessions import COOKIE_NAME, SESSION_SECONDS, SessionStore
@@ -149,17 +150,12 @@ def _me_response(token):
     return {
         "user": user,
         "accounts_saved": _accounts().repository.persistent,
-        "can_manage": _is_admin(user) if _hosted_database() else bool(user),
+        "can_manage": bool(user),
     }
 
 
 def _hosted_database():
     return cloud_postgres.configured() or bool(os.environ.get("VERCEL"))
-
-
-def _is_admin(user):
-    names = {name.strip().lower() for name in os.environ.get("ADMIN_USERNAMES", "").split(",") if name.strip()}
-    return bool(user and user.get("username") in names)
 
 
 def _delete_response(payload):
@@ -208,7 +204,7 @@ class WebHandler(SimpleHTTPRequestHandler):
     def _can_manage(self):
         if _hosted_database():
             try:
-                return _is_admin(_sessions.get(self._session_token()))
+                return bool(_sessions.get(self._session_token()))
             except OSError:
                 return False
         return urlsplit('http://' + self.headers.get('Host', '')).hostname in {'localhost', '127.0.0.1', '::1'}
@@ -220,7 +216,7 @@ class WebHandler(SimpleHTTPRequestHandler):
                 and (not origin or origin == scheme + '://' + self.headers.get('Host', '')))
 
     def _require_login_for_manage(self):
-        """Only logged-in users may change restaurants and menus directly; guests get 401."""
+        """Only logged-in users may propose or vote on changes; guests get 401."""
         try:
             if _sessions.get(self._session_token()):
                 return True
@@ -337,10 +333,10 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(503, {"error": "Reviews are unavailable right now. Please try again."})
             return
         if url.path.startswith('/api/manage/'):
-            if not self._can_manage():
-                self._send_json(403, {'error': 'Restaurant management requires an administrator account.'})
-                return
             if not self._require_login_for_manage():
+                return
+            if not self._can_manage():
+                self._send_json(403, {'error': 'Use the restaurant editor on this site.'})
                 return
             try:
                 if url.path == '/api/manage/bootstrap':
@@ -348,6 +344,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                     response = restaurant_admin.bootstrap(query.get('search', [''])[0], query.get('deleted', ['0'])[0] == '1')
                 elif url.path == '/api/manage/restaurant':
                     response = restaurant_admin.detail(parse_qs(url.query).get('id', [None])[0])
+                elif url.path == '/api/manage/changes':
+                    response = restaurant_changes.pending(_sessions.get(self._session_token()))
                 else:
                     self._send_json(404, {'error': 'Not found'})
                     return
@@ -426,15 +424,23 @@ class WebHandler(SimpleHTTPRequestHandler):
             return
         try:
             if urlsplit(self.path).path.startswith('/api/manage/'):
-                # Hosted edits require an administrator; local edits remain local.
+                # Signed-in users propose/vote; local requests must still be local.
+                if not self._require_login_for_manage():
+                    return
                 if (self.headers.get_content_type() != 'application/json'
                         or not self._can_manage() or not self._same_origin()):
                     self._send_json(403, {'error': 'Use the restaurant editor on this site.'})
                     return
-                if not self._require_login_for_manage():
-                    return
                 if not 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000:
                     self._send_json(413, {'error': 'Restaurant data is too large or missing.'})
+                    return
+                user = _sessions.get(self._session_token())
+                # Every change waits for votes from different logged-in users before it happens.
+                if self.path == '/api/manage/changes/vote':
+                    self._send_json(200, restaurant_changes.vote(self._read_json().get('change_id'), user))
+                    return
+                if self.path == '/api/manage/changes/withdraw':
+                    self._send_json(200, restaurant_changes.withdraw(self._read_json().get('change_id'), user))
                     return
                 actions = {'/api/manage/restaurants/add': 'add',
                            '/api/manage/restaurants/update': 'update',
@@ -444,7 +450,7 @@ class WebHandler(SimpleHTTPRequestHandler):
                 if action is None:
                     self._send_json(404, {'error': 'Not found'})
                     return
-                self._send_json(200, restaurant_admin.mutate(action, self._read_json()))
+                self._send_json(200, restaurant_changes.propose(action, self._read_json(), user))
                 return
             payload = self._read_json()
             if self.path.startswith("/api/map/"):

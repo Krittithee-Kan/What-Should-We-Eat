@@ -17,6 +17,7 @@ def test_cloud_setup_has_no_local_database_or_cluster_role_dependency():
     assert "GRANT CONNECT ON DATABASE what_should_we_eat" not in sql
     assert "TO CURRENT_USER" in sql
     assert "ON CONFLICT DO NOTHING" in seed_sql()
+    assert "CREATE OR REPLACE FUNCTION public.restaurant_change_action" in sql
 
 
 def test_hosted_connection_requires_encryption(monkeypatch):
@@ -65,8 +66,8 @@ def test_cloud_management_does_not_trust_a_localhost_header(monkeypatch):
     request = web.WebHandler.__new__(web.WebHandler)
     request.headers = {"Host": "localhost"}
     assert not request._can_manage()
-    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"username": "guest"}))
-    assert not request._can_manage()
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"username": "member"}))
+    assert request._can_manage()
     monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"username": "owner"}))
     assert request._can_manage()
 

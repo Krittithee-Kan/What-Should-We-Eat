@@ -153,3 +153,11 @@ Only one management trigger exists, inside Settings. It opens the existing datab
   expiry 13 May 2027. Vercel requires ns1.vercel-dns.com and ns2.vercel-dns.com.
   User reported saving the change in THNIC; DNS delegation/HTTPS were still
   pending at the last check. The vercel.app URL works while propagation completes.
+
+Remove Settings location expected: no location action inside Settings; remaining controls and My location in the area dropdown work without JavaScript errors; pytest passes.
+
+Remove Settings location actual: browser checks passed at 390px and 1440px for removal, switches, Escape, dropdown GPS retry and area navigation; no page errors. JavaScript syntax and whitespace checks passed. Pytest: 320 passed, 1 failed (`test_logged_in_users_can_use_manage_restaurant`, POST returned 400). The same failure reproduces on unmodified HEAD in a temporary checkout; unrelated to this UI removal.
+
+Sync/deploy expected: both repositories have identical commits; guest management is refused; signed-in members can propose/vote but one user cannot apply changes; five distinct votes apply once; hosted sessions/query routing, map, reviews and settings still work. Validate additive schema before production migration.
+
+Sync/deploy actual (2026-12-03): full suite **343 passed**, including all four hosted integration cases against disposable PostgreSQL. Build and whitespace checks passed. Neon checks covered persistent sessions, throttling, reviews/reports, five distinct votes, duplicate votes and withdrawal. They exposed stale no-op proposals returning 400 instead of 409; the revision check was fixed and retested on Neon and in the full suite. Desktop/mobile browser checks passed for signed-in management, pending proposals, withdrawal and Settings removal. The initial browser harness missed the collapsed coordinate fields; opening them resolved the test timeout. Voting-schema migration passed on a Neon branch and production: all 22 existing tables unchanged, 470 restaurants / 2,188 menus retained. No production restaurant edits were used for verification.

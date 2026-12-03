@@ -16,7 +16,7 @@ from app.data.cloud_postgres import connect
 
 HERE = ROOT / "database"
 SCHEMAS = ("schema.sql", "bulk_schema.sql", "management.sql", "auth_schema.sql",
-           "review_schema.sql", "report_schema.sql", "cloud_schema.sql")
+           "review_schema.sql", "report_schema.sql", "change_schema.sql", "cloud_schema.sql")
 
 
 def schema_sql():

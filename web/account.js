@@ -17,7 +17,6 @@
   }
 
   settingsButton.addEventListener("click", () => setSettingsOpen(settingsPanel.hidden));
-  document.getElementById("settings-location").addEventListener("click", () => setSettingsOpen(false, true));
   document.getElementById("manage-open").addEventListener("click", () => setSettingsOpen(false, true), { capture: true });
   settingsButton.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown") {
@@ -57,7 +56,7 @@
   function render(user, canManage = false) {
     box.replaceChildren();
     logoutRow.hidden = !user;
-    // The server requires login locally and administrator access when hosted.
+    // The server allows signed-in members to propose and vote in both modes.
     manageButton.hidden = !user || !canManage;
     const name = document.createElement("span");
     name.className = "account-name";

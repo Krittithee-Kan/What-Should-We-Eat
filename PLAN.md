@@ -265,3 +265,9 @@ parameter. Normalize POST routes to the URL path and cover query-bearing map,
 auth and management requests. Add the requested blim.in.th domain to the
 existing Vercel project; DNS delegation must be changed in the user's THNIC
 account to the exact Vercel nameservers before HTTPS can be verified.
+
+### Remove Settings location action — 2026-12-03
+Remove the requested Use my location button and its event bindings. Keep location access in the area dropdown and update location feedback to point there. Verify Settings, area navigation and pytest.
+
+### Synchronize repositories and redeploy — 2026-12-03
+Merge upstream login-only management/voting and location-button removal with hosted PostgreSQL, persistent sessions and Vercel routing. Use the five-vote workflow for every signed-in account in local and hosted modes. Add voting schema to cloud setup, test on an isolated database, preserve production data, push the same merge to both main branches and redeploy blim.in.th.

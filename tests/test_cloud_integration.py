@@ -123,12 +123,12 @@ def request(port, path, payload=None, cookie=None, origin="https://food.vercel.a
     return result
 
 
-def test_http_auth_reviews_reports_and_admin_across_processes(servers):
+def test_http_auth_reviews_reports_and_voting_across_processes(servers):
     (first, second), admin = servers
     status, _, bootstrap = request(first, "/api/map/bootstrap")
     assert status == 200 and bootstrap["count"] == 470
     assert request(first, "/")[0] == 200
-    assert request(first, "/api/manage/bootstrap", host="localhost")[0] == 403
+    assert request(first, "/api/manage/bootstrap", host="localhost")[0] == 401
     status, headers, body = request(first, "/api/auth/signup", {"username": admin, "password": "test_password_123"})
     assert status == 200, body
     assert "Secure" in headers["Set-Cookie"]
@@ -141,9 +141,9 @@ def test_http_auth_reviews_reports_and_admin_across_processes(servers):
     assert status == 200
     member_cookie = member_headers["Set-Cookie"].split(";", 1)[0]
     status, _, member = request(second, "/api/auth/me", cookie=member_cookie)
-    assert status == 200 and member["user"] and not member["can_manage"]
-    assert request(second, "/api/manage/bootstrap", cookie=member_cookie)[0] == 403
-    assert request(second, "/api/manage/restaurants/add", {"name": "Forbidden"}, member_cookie)[0] == 403
+    assert status == 200 and member["user"] and member["can_manage"]
+    assert request(second, "/api/manage/bootstrap", cookie=member_cookie)[0] == 200
+    assert request(second, "/api/manage/restaurants/add", {"name": "Incomplete proposal"}, member_cookie)[0] == 400
     restaurant_id = cloud_postgres.query("SELECT min(id) FROM public.restaurants")
     status, _, body = request(first, "/api/reviews/save", {"restaurant_id": restaurant_id, "rating": 4, "comment": "Test ' quote; ทดสอบ"}, cookie)
     assert status == 200, body
@@ -164,14 +164,41 @@ def test_http_auth_reviews_reports_and_admin_across_processes(servers):
     detail["name"] = changed_name
     status, _, result = request(first, "/api/manage/restaurants/update", detail, cookie)
     assert status == 200, result
+    assert result['applied'] is False and result['change']['votes'] == 1
+    change_id = result['change']['change_id']
+    assert request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)[2]['name'] == original_name
+    vote_path = "/api/manage/changes/vote"
+    status, _, duplicate = request(second, vote_path, {"change_id": change_id}, cookie)
+    assert status == 200 and duplicate['change']['votes'] == 1 and not duplicate['applied']
+    assert request(second, vote_path, {"change_id": change_id}, member_cookie)[2]['change']['votes'] == 2
+    status, _, withdrawn = request(first, "/api/manage/changes/withdraw", {"change_id": change_id}, member_cookie)
+    assert status == 200 and withdrawn['change']['votes'] == 1
+    cookies = [cookie, member_cookie]
+    for _ in range(3):
+        status, h, _ = request(first, "/api/auth/signup", {"username": username(), "password": "test_password_123"})
+        assert status == 200
+        cookies.append(h['Set-Cookie'].split(';', 1)[0])
+    for index, voter in enumerate(cookies[1:], start=2):
+        status, _, voted = request(second, vote_path, {"change_id": change_id}, voter)
+        assert status == 200 and voted['change']['votes'] == index
+        assert voted['applied'] is (index == 5)
+        if index < 5:
+            assert request(first, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)[2]['name'] == original_name
     status, _, updated = request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)
     assert status == 200 and updated["name"] == changed_name
+    audit_count = cloud_postgres.query("SELECT count(*) FROM audit.restaurant_edits WHERE restaurant_id=%s", (restaurant_id,))
+    assert request(first, vote_path, {"change_id": change_id}, member_cookie)[0] == 200
+    assert cloud_postgres.query("SELECT count(*) FROM audit.restaurant_edits WHERE restaurant_id=%s", (restaurant_id,)) == audit_count
     assert request(first, "/api/manage/restaurants/update", detail, cookie)[0] == 409
     updated["name"] = original_name
-    assert request(second, "/api/manage/restaurants/update", updated, cookie)[0] == 200
+    status, _, restoration = request(second, "/api/manage/restaurants/update", updated, cookie)
+    assert status == 200 and not restoration['applied']
+    for voter in cookies[1:]:
+        assert request(first, vote_path, {"change_id": restoration['change']['change_id']}, voter)[0] == 200
+    assert request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)[2]['name'] == original_name
     assert request(first, "/api/reviews/save", {"restaurant_id": restaurant_id, "rating": 3}, cookie, origin="https://evil.invalid")[0] == 403
     assert request(first, "/api/restaurants/add", {}, cookie)[0] == 403
     assert request(second, "/api/auth/logout", {}, cookie)[0] == 200
     status, _, me = request(first, "/api/auth/me", cookie=cookie)
     assert status == 200 and me["user"] is None and not me["can_manage"]
-    assert request(first, "/api/manage/bootstrap", cookie=cookie)[0] == 403
+    assert request(first, "/api/manage/bootstrap", cookie=cookie)[0] == 401

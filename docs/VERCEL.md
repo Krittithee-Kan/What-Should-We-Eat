@@ -80,20 +80,19 @@ address belong to your computer.
 Then click **Deploy**. For Preview deployments, configure a separate test database
 and initialize it the same way; avoid pointing unreviewed previews at production.
 
-## 4. Enable restaurant management for your account
+## 4. Restaurant changes and voting
 
-Browsing, filtering, picking, signup, reviews and menu reports use the online
-database. Sessions and login throttling persist across function instances.
+Any signed-in account can open Manage Restaurant. Adding, editing, deleting or
+restoring creates a proposal; it applies only after five different users vote.
+The proposer contributes the first vote. Repeated clicks do not add votes, and
+users can withdraw their own vote. A stale proposal cannot overwrite newer data.
+Guests can browse but cannot open management or vote. `ADMIN_USERNAMES` is no
+longer used. Existing accounts and sessions remain valid.
 
-1. Open the deployed site and sign up for your own account first.
-2. In Vercel → Settings → Environment Variables, add `ADMIN_USERNAMES` with that
-   exact username, for Production. Multiple administrators can be separated by commas.
-3. Redeploy so the new variable takes effect, then log in and open Settings.
-
-Manage Restaurant is available only to those accounts online. If the variable is
-unset, nobody has management access. Signing up as another username never grants
-management permission. Create and verify your own account **before** adding it to
-the allowlist. Local Docker mode retains its localhost-only editor.
+For installations created before voting, apply `database/change_schema.sql`
+using the direct database-owner connection before deploying this version. It
+adds proposal/vote tables and functions without changing catalog or account rows.
+Fresh `database/cloud_setup.py` runs include this schema automatically.
 
 ## Verify and troubleshoot
 
@@ -103,8 +102,8 @@ the allowlist. Local Docker mode retains its localhost-only editor.
 - HTTP 503 on map/accounts: check `DATABASE_URL`, its Production scope, TLS options,
   that setup completed, and redeploy after changing environment variables.
 - API 404: use the repository root and the **Other** preset with this `vercel.json`.
-- Management missing: verify the signed-in username is in `ADMIN_USERNAMES` and
-  redeploy. Ordinary accounts are intentionally unable to change the catalog.
+- Management missing: sign in and confirm the latest app is deployed. If voting
+  returns 503, check that `database/change_schema.sql` has been installed.
 - Local Docker mode still uses `python database/manage.py start` and
   `python -m app.web` when `DATABASE_URL` is not exported.
 

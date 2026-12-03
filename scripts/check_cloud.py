@@ -53,8 +53,13 @@ try:
     if parsed.scheme == 'https':
         assert 'Secure' in headers['Set-Cookie']
     _, me = request('/api/auth/me', cookie=cookie)
-    assert me['user']['id'] == user_id and me['accounts_saved'] and not me['can_manage']
-    print('PASS signup and persisted session: database-backed account, no admin access', flush=True)
+    assert me['user']['id'] == user_id and me['accounts_saved'] and me['can_manage']
+    print('PASS signup and persisted session: signed-in management access', flush=True)
+    _, managed = request('/api/manage/bootstrap', cookie=cookie)
+    assert managed['total_count'] == 470
+    _, changes = request('/api/manage/changes', cookie=cookie)
+    assert changes['needed'] == 5
+    print('PASS management and five-vote queue available to signed-in members', flush=True)
     request('/api/reviews/save', {'restaurant_id': restaurant_id, 'rating': 4, 'comment': 'Temporary deployment check'}, cookie)
     _, reviews = request('/api/reviews/mine', cookie=cookie)
     assert 'Temporary deployment check' in json.dumps(reviews)

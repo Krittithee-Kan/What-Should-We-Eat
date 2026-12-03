@@ -1,4 +1,4 @@
-"""Manage Restaurant changes menus directly, so only logged-in users may use it."""
+"""Signed-in users can propose restaurant changes; applying them requires votes."""
 import json
 import threading
 from http.client import HTTPConnection
@@ -14,7 +14,7 @@ from app.auth.sessions import COOKIE_NAME
 def server(monkeypatch):
     calls = []
     monkeypatch.setattr(web.restaurant_admin, "bootstrap", lambda search, deleted: calls.append("bootstrap") or {"restaurants": []})
-    monkeypatch.setattr(web.restaurant_admin, "mutate", lambda action, payload: calls.append(action) or {"name": "Shop"})
+    monkeypatch.setattr(web.restaurant_changes, "propose", lambda action, payload, user: calls.append((action, user["id"])) or {"applied": False})
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), web.WebHandler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -57,7 +57,7 @@ def test_logged_in_users_can_use_manage_restaurant(server, query):
     try:
         assert request(port, "GET", "/api/manage/bootstrap", cookie=token)[0] == 200
         assert request(port, "POST", "/api/manage/restaurants/add" + query, cookie=token, body={"name": "Shop"})[0] == 200
-        assert calls == ["bootstrap", "add"]
+        assert calls == ["bootstrap", ("add", 1)]
     finally:
         web._sessions.delete(token)
 
@@ -66,10 +66,10 @@ def test_logged_in_users_can_use_manage_restaurant(server, query):
     (False, None, False),
     (False, {"username": "member"}, True),
     (True, None, False),
-    (True, {"username": "member"}, False),
+    (True, {"username": "member"}, True),
     (True, {"username": "owner"}, True),
 ])
-def test_management_capability_requires_login_and_hosted_admin(monkeypatch, hosted, user, expected):
+def test_management_capability_requires_login_in_both_modes(monkeypatch, hosted, user, expected):
     from types import SimpleNamespace
     monkeypatch.setattr(web, "_hosted_database", lambda: hosted)
     monkeypatch.setenv("ADMIN_USERNAMES", "owner")
