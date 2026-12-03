@@ -88,3 +88,15 @@ def test_cross_origin_writes_are_refused(monkeypatch):
     assert request._same_origin()
     request.headers["Sec-Fetch-Site"] = "cross-site"
     assert not request._same_origin()
+
+
+def test_cloud_setup_prefers_neon_direct_url(monkeypatch, capsys):
+    from database import cloud_setup
+    calls = []
+    monkeypatch.setenv("DATABASE_URL", "pooled-test-url")
+    monkeypatch.setenv("DATABASE_URL_UNPOOLED", "direct-test-url")
+    monkeypatch.setattr("sys.argv", ["cloud_setup.py"])
+    monkeypatch.setattr(cloud_setup, "initialize", lambda url: calls.append(url) or (470, 2188, "10 MB"))
+    cloud_setup.main()
+    assert calls == ["direct-test-url"]
+    assert "Ready: 470 restaurants, 2188 branch menus" in capsys.readouterr().out

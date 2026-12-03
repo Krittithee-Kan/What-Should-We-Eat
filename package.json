@@ -1,0 +1,17 @@
+{
+  "name": "what-should-we-eat",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/python.mjs -m app.web",
+    "db:setup": "node scripts/python.mjs database/cloud_setup.py",
+    "check:cloud": "node scripts/python.mjs scripts/check_cloud.py"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.16",
+    "@neon/env": "^2.1.19"
+  }
+}

@@ -26,3 +26,5 @@ saved/
 .DS_Store
 Thumbs.db
 .vercel/
+.neon
+node_modules/

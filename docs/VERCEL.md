@@ -1,8 +1,8 @@
 # Deploy with Vercel and PostgreSQL
 
 The repository supports Vercel Functions and a hosted PostgreSQL database.
-The user creates the hosting resources and deploys. Running the setup below
-does not provision a paid service or deploy the site.
+Neon CLI provisions the declared PostgreSQL service; Vercel hosts the Python
+function and static UI. Database setup is an explicit step, never a build hook.
 
 ## 1. Create a database
 
@@ -31,7 +31,8 @@ python3.12 -m venv .venv
 
 Paste the direct connection string at `Database URL` and press Enter. Input is
 hidden and the script does not save it. Do not paste it into chat or commit it.
-If you already have `DATABASE_URL` exported in the shell, that URL is used instead.
+Setup prefers `DATABASE_URL_UNPOOLED` when present, then `DATABASE_URL`.
+The running app uses the pooled `DATABASE_URL`.
 
 For an empty database, setup reports **470 restaurants and 2,188 branch menus**,
 matching the bundled snapshot in `database/seed/manifest.json`. It does not copy
@@ -115,3 +116,56 @@ Never set this variable to the production database.
 References: [Vercel Python runtime](https://vercel.com/docs/functions/runtimes/python),
 [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json),
 [Neon connections](https://neon.com/docs/get-started/connect-neon).
+
+## Neon CLI workflow for this Python app
+
+The repository's `neon.ts` declares PostgreSQL only. Existing Python signup,
+sessions, reviews and menu reports store their records in that database; Neon
+Managed Auth is not needed. The app retains psycopg 3 and TLS connections.
+
+```sh
+npm ci
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+neon init -y --org-id org-small-mountain-68402021 --project-id young-pine-69468084 --branch production --services postgres
+neon deploy
+npm run build
+npm run db:setup
+npm start
+```
+
+`neon deploy` pulls `DATABASE_URL` and `DATABASE_URL_UNPOOLED` into `.env.local`
+(or the existing `.env`). `npm start` and `npm run db:setup` load these files,
+with `.env.local` overriding `.env` and existing process variables taking
+precedence. No credentials are printed by these commands or included in Git or
+the Vercel upload. `npm run build` validates Python compilation, application
+JavaScript syntax and the bundled catalog checksum; the existing UI is static
+and needs no JavaScript bundler. It does not connect to or mutate a database.
+
+Vercel does not receive local dotenv values automatically. Set the pooled
+`DATABASE_URL` as a sensitive Production environment variable in the existing
+Vercel project, then deploy production. Keep the direct URL local for explicit
+schema setup. Do not configure `MAP_DATA_PATH` for the hosted database.
+
+For isolated integration tests, use a temporary Neon branch and a dedicated
+`wswe_test_*` database. Set only `WSWE_TEST_DATABASE_URL` in the test process;
+leave `DATABASE_URL` unset so local unit tests do not accidentally use cloud
+repositories. Never point integration tests at the production database.
+
+To verify a running deployment using a temporary account and review:
+
+```sh
+npm run check:cloud -- https://what-should-we-eat-two.vercel.app
+```
+
+Use the deployment's matching Neon environment. The check verifies the catalog,
+budget/spin, signup, persisted sessions, reviews across logout/login and the
+database rows. It removes its generated account and review afterwards.
+
+## Custom domain
+
+`blim.in.th` is assigned to this Vercel project. Its registrar is THNIC. Set
+its nameservers in THNIC to `ns1.vercel-dns.com` and `ns2.vercel-dns.com`, then
+run `vercel domains verify blim.in.th`. Vercel manages the zone records and
+HTTPS after delegation propagates. The vercel.app production URL stays usable
+while DNS is pending.

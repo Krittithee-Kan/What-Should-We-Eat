@@ -248,3 +248,20 @@ visibility with the server capability so a signed-in non-admin is not shown the
 cloud editor. Run pytest including existing disposable-database integration
 checks, JavaScript syntax checks and account visibility checks; record observed
 results and push only to blimmy/What-Should-We-Eat.
+
+## 2026-12-03 — Neon and Vercel deployment
+
+Use the requested Neon organization/project and production branch. Preserve the
+Python HTTP adapter, psycopg driver and existing account/review implementation.
+Use pooled DATABASE_URL for the app and DATABASE_URL_UNPOOLED for schema/seed
+setup. Add npm build/start/setup commands with local dotenv loading, retaining
+platform environment precedence and keeping secrets outside Git and web assets.
+Validate schema/seed on an isolated Neon branch before production setup; run
+pytest and HTTP account/review/catalog checks. Configure the existing Vercel
+project, deploy production as requested, and verify its public endpoints.
+
+Deployment verification found Vercel appending the rewrite capture as a query
+parameter. Normalize POST routes to the URL path and cover query-bearing map,
+auth and management requests. Add the requested blim.in.th domain to the
+existing Vercel project; DNS delegation must be changed in the user's THNIC
+account to the exact Vercel nameservers before HTTPS can be verified.

@@ -398,6 +398,9 @@ class WebHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        # Vercel rewrites append routing query parameters to the original URL.
+        # POST routes use JSON bodies; dispatch only on the URL path.
+        self.path = urlsplit(self.path).path
         if _hosted_database():
             if not self._same_origin() or self.headers.get_content_type() != 'application/json':
                 self._send_json(403, {'error': 'Send JSON requests from this site.'})

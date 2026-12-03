@@ -107,3 +107,49 @@ Only one management trigger exists, inside Settings. It opens the existing datab
 - Read-only requests to the existing Vercel site's map/bootstrap and auth/me
   both returned HTTP 503 before this update was pushed. Online database
   configuration remains a separate setup step; no production data was changed.
+
+### 2026-12-03 — Neon production and Vercel deployment — actual
+
+- Installed Neon CLI 9.12.4, completed browser authentication, linked the
+  requested project young-pine-69468084 / production, and ran `neon deploy`.
+  Output: `No changes — branch production already matches the policy`; Postgres
+  variables were pulled into ignored .env.local. Used the installed neon and
+  neon-postgres skills; retained psycopg and the existing account implementation.
+- Validated schema/seed on a disposable Neon branch first. Production was empty
+  before setup. `npm run db:setup` reported `Ready: 470 restaurants, 2188 branch
+  menus; database size 12 MB.` Setup prefers the direct URL; app uses pooling.
+- `npm run build` passed: Python function/application compilation, syntax of
+  nine browser JavaScript files, database schema construction and seed checksum.
+- Full pytest against disposable PostgreSQL 16 with a non-superuser database
+  owner: **342 passed in 5.18s**. Includes query-bearing Vercel routes, direct
+  setup URL selection and all cloud integration tests.
+- Three Neon integration cases passed (seed replay, shared session persistence,
+  login throttling). The longer two-process HTTP test hit intermittent HTTP 503
+  and a 30-second timeout over the local-to-Neon connection. It passed on the
+  disposable local database; do not represent the full Neon pytest run as passed.
+- Both local npm start with Neon and the deployed production site passed the
+  full catalog/budget/spin/signup/session/review/logout/login verification.
+  `npm run check:cloud -- https://what-should-we-eat-two.vercel.app` passed every
+  check, including a direct database read of the password hash and review.
+  Each temporary verification account, session and review was removed.
+- Vercel project what-should-we-eat received pooled DATABASE_URL as a Production
+  Secret. Deployment 72yoh8QvZy2JWXpvANXuPhaHj7C1 reached READY and was aliased
+  to https://what-should-we-eat-two.vercel.app. Vercel built Python 3.12.
+- First live deployment exposed a real routing bug: Vercel appends ?path=... to
+  rewritten requests, so exact POST-route comparisons returned 404. Normalizing
+  POST paths and adding regression coverage fixed map/auth/manage/report routes.
+- Initial test harness incorrectly exported cloud variables into unit tests
+  and used libpq connection syntax where the test guard required a URL. Fixed
+  the harness. Its failure diagnostics exposed a database credential; rotated
+  the production role password, refreshed local env and only then configured
+  Vercel. The temporary Neon branch and its credentials were removed afterwards.
+- A rerun after an interrupted admin test initially made a no-op name edit;
+  changed the fixture to a unique name per run so stale-write rejection remains
+  meaningful without weakening the assertion. Initial local port 5174 was busy;
+  used 52731. No other running application was stopped.
+- Deployment dry run inspected 155 source files and excluded dotenv files.
+  Environment precedence and pooled/direct URL selection checks passed.
+- Added blim.in.th to the existing Vercel project. THNIC WHOIS reports ACTIVE,
+  expiry 13 May 2027. Vercel requires ns1.vercel-dns.com and ns2.vercel-dns.com.
+  User reported saving the change in THNIC; DNS delegation/HTTPS were still
+  pending at the last check. The vercel.app URL works while propagation completes.

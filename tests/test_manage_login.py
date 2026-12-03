@@ -50,12 +50,13 @@ def test_guests_cannot_open_or_change_restaurants(server):
     assert calls == []
 
 
-def test_logged_in_users_can_use_manage_restaurant(server):
+@pytest.mark.parametrize("query", ["", "?path=manage%2Frestaurants%2Fadd"])
+def test_logged_in_users_can_use_manage_restaurant(server, query):
     port, calls = server
     token = web._sessions.create({"id": 1, "username": "krit"})
     try:
         assert request(port, "GET", "/api/manage/bootstrap", cookie=token)[0] == 200
-        assert request(port, "POST", "/api/manage/restaurants/add", cookie=token, body={"name": "Shop"})[0] == 200
+        assert request(port, "POST", "/api/manage/restaurants/add" + query, cookie=token, body={"name": "Shop"})[0] == 200
         assert calls == ["bootstrap", "add"]
     finally:
         web._sessions.delete(token)
@@ -86,3 +87,17 @@ def test_manage_login_returns_service_unavailable_when_sessions_fail(server, mon
     status, answer = request(port, "GET", "/api/manage/bootstrap")
     assert status == 503 and answer["error"] == "Accounts are unavailable right now."
     assert calls == []
+
+
+def test_vercel_query_parameters_preserve_map_and_auth_post_routes(server, monkeypatch):
+    from types import SimpleNamespace
+    from app.auth.accounts import AccountService
+    from app.auth.memory_users import MemoryUserRepository
+    port, _ = server
+    monkeypatch.setattr(web, "map_service", lambda: SimpleNamespace(matches=lambda payload: {"received": payload}))
+    accounts = AccountService(MemoryUserRepository())
+    monkeypatch.setattr(web, "_accounts", lambda: accounts)
+    status, body = request(port, "POST", "/api/map/matches?path=map%2Fmatches", body={"max_price": 100})
+    assert status == 200 and body == {"received": {"max_price": 100}}
+    status, body = request(port, "POST", "/api/auth/login?path=auth%2Flogin", body={"username": "missing_user", "password": "wrong_password"})
+    assert status == 401  # Correct auth route, not a routing 404.

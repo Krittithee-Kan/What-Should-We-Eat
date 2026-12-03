@@ -66,7 +66,7 @@ def main():
         args.write_sql.write_text("BEGIN;\n" + schema_sql() + "\n" + seed_sql() + "\nCOMMIT;\n")
         print("Wrote schema and bundled catalog SQL to", args.write_sql)
         return
-    url = os.environ.get("DATABASE_URL")
+    url = os.environ.get("DATABASE_URL_UNPOOLED") or os.environ.get("DATABASE_URL")
     if not url:
         print("Use a dedicated database for this app. Paste its DIRECT PostgreSQL URL below.")
         url = getpass.getpass("Database URL (hidden; not saved): ").strip()

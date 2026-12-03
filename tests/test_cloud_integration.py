@@ -5,7 +5,7 @@ import os
 import secrets
 import subprocess
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 
 import pytest
 
@@ -113,7 +113,9 @@ def request(port, path, payload=None, cookie=None, origin="https://food.vercel.a
     if payload is not None:
         body = json.dumps(payload)
         headers["Content-Type"] = "application/json"
-    connection.request("POST" if payload is not None else "GET", path, body, headers)
+    # Match Vercel rewrites, which append the captured path as a query parameter.
+    rewritten = path + ("&" if "?" in path else "?") + urlencode({"path": urlsplit(path).path.removeprefix("/api/")})
+    connection.request("POST" if payload is not None else "GET", rewritten, body, headers)
     response = connection.getresponse()
     raw = response.read()
     result = (response.status, dict(response.getheaders()), json.loads(raw) if raw and "application/json" in response.getheader("Content-Type", "") else raw)
@@ -158,11 +160,12 @@ def test_http_auth_reviews_reports_and_admin_across_processes(servers):
     status, _, detail = request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)
     assert status == 200
     original_name = detail["name"]
-    detail["name"] = "Cloud editor verification"
+    changed_name = "Cloud editor verification " + admin
+    detail["name"] = changed_name
     status, _, result = request(first, "/api/manage/restaurants/update", detail, cookie)
     assert status == 200, result
     status, _, updated = request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)
-    assert status == 200 and updated["name"] == "Cloud editor verification"
+    assert status == 200 and updated["name"] == changed_name
     assert request(first, "/api/manage/restaurants/update", detail, cookie)[0] == 409
     updated["name"] = original_name
     assert request(second, "/api/manage/restaurants/update", updated, cookie)[0] == 200
