@@ -1,5 +1,27 @@
 # Development evidence
 
+### Maximum budget only — expected
+
+The user requests only Max budget: no minimum field or min_price in browser
+requests. Max 60 includes dishes at 60 and below; blank/reset removes the budget
+limit. Negative input still reports an error. Check desktop/mobile filtering and
+spin without JavaScript errors and run the existing price-boundary tests and
+full pytest suite.
+
+### Maximum budget only — actual
+
+- Chromium at 1440px and 390px passed: one full-width Max budget field, no
+  minimum field/payload, successful filtering and spin with max 60, rejection
+  of negative input, and reset restoring the original dish count. No page errors.
+- Existing inclusive-price tests cover max 60 with both a 50-baht and a
+  60-baht dish eligible. Full pytest: 339 passed, 4 skipped in 5.20s.
+- Initial test collection needed the psycopg dependency from the newly synced
+  requirements.txt; installing the existing requirements resolved it. The first
+  browser harness read `price` instead of the API's `price_thb`; correcting the
+  harness passed at both widths.
+- `npm run build` and `git diff --check` passed. Browser harness/screenshots:
+  `/tmp/wswe-max-budget-check.cjs`, `/tmp/wswe-max-budget-{1440,390}.png`.
+
 Updated: 2026-12-02. Current results only.
 
 ## Verification

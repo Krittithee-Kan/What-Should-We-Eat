@@ -52,7 +52,7 @@ async function api(path, body, key) {
 function filters() {
   const data = Object.fromEntries(new FormData($('filters')));
   data.cuisines = [...state.cuisines]; data.categories = [...state.dishTypes]; data.areas = [...state.areas];
-  for(const name of ['min_price','max_price','distance_km']) if($('filters').elements[name].validity.badInput) data[name]='invalid';
+  for(const name of ['max_price','distance_km']) if($('filters').elements[name].validity.badInput) data[name]='invalid';
   if(state.origin) data.origin = state.origin;
   return data;
 }

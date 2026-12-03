@@ -1,5 +1,13 @@
 # Implementation plan
 
+## Maximum budget only — 2026-12-03
+
+Remove the minimum-budget control from the home page and its outgoing filter
+payload. Give the remaining maximum-budget field the full available width.
+Keep inclusive maximum-price matching and optional empty budget; update the
+user-facing behavior documentation as requested. Verify filtering, spin, reset,
+invalid input and mobile/desktop layout, then run pytest.
+
 ## Database restaurant management (2026-12-02)
 Connect Manage Restaurant to the map database. Add/edit restaurant location,
 area and branch menus; keep stable IDs, price qualifiers and edit history. Delete

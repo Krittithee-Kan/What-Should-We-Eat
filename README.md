@@ -13,11 +13,10 @@
 - Existing picker behaviour rules:
   - Each restaurant has a menu of at least one dish. Price, cuisine and category belong to each dish, not to the restaurant.
   - Price = the price of that dish for one person, in whole baht.
-  - Price range uses optional inclusive minimum and maximum dish prices.
-    Leave both blank for all prices, or enter just one bound. Values must be
-    non-negative; when both are entered, maximum must be greater than minimum.
-    Matches update as you type. Invalid ranges show an inline error and disable
-    Spin my matches. Reset clears both fields.
+  - Max budget sets an optional inclusive maximum dish price. For example,
+    60 includes dishes priced at 60 baht or less. Leave it blank for all prices.
+    Values must be non-negative. Matches update as you type. Invalid budgets
+    show an inline error and disable Spin my matches. Reset clears the budget.
   - Cuisine and category are chosen from fixed lists in `app/constants.py`. Each dish has exactly one cuisine and one category.
   - A restaurant matches only if at least one single dish passes all chosen filters by itself.
   - If nothing matches, the app says so and does not pick anything. It never drops a filter to force a result.
