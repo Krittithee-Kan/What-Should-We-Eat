@@ -233,3 +233,6 @@ Scope addition: use the existing transparent Spinny default PNG as the browser f
 ### Move restaurant management into Settings — 2026-12-03
 
 Move the existing Manage Restaurant trigger beneath Use my location in Settings, retaining its ID and existing dialog logic. Close Settings and return focus to its gear before opening the modal, so modal dismissal restores focus to a visible control. Keep Logout last. Check desktop/mobile guest and signed-in layouts, keyboard/modal dismissal, existing actions and pytest; then push.
+
+### Remove Settings location action — 2026-12-03
+Remove the requested Use my location button and its event bindings. Keep location access in the area dropdown and update location feedback to point there. Verify Settings, area navigation and pytest.

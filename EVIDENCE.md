@@ -77,3 +77,7 @@ Only one management trigger exists, inside Settings. It opens the existing datab
 - Initial browser check found focus left the modal when loading disabled its controls. Explicitly focusing the dialog after disabling controls fixed it. A subsequent test pressed Escape during loading; the existing busy guard correctly prevented closing. The test was corrected to wait for loading, then passed.
 - Existing location denial/retry/success/timeout/stale-result checks, switches and favicon checks also passed. Screenshots and harness: `/tmp/wswe-manage-settings-*`.
 - Final pytest: 314 passed in 0.86s. JavaScript syntax and git whitespace checks passed.
+
+Remove Settings location expected: no location action inside Settings; remaining controls and My location in the area dropdown work without JavaScript errors; pytest passes.
+
+Remove Settings location actual: browser checks passed at 390px and 1440px for removal, switches, Escape, dropdown GPS retry and area navigation; no page errors. JavaScript syntax and whitespace checks passed. Pytest: 320 passed, 1 failed (`test_logged_in_users_can_use_manage_restaurant`, POST returned 400). The same failure reproduces on unmodified HEAD in a temporary checkout; unrelated to this UI removal.
