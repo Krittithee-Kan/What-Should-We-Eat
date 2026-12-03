@@ -1,56 +1,61 @@
 # Development evidence
 
-### Maximum budget only — expected
+This file explains who contributed, what we checked, what happened, and what
+we still do not know. [PLAN.md](PLAN.md) explains how the plan changed.
 
-The user requests only Max budget: no minimum field or min_price in browser
-requests. Max 60 includes dishes at 60 and below; blank/reset removes the budget
-limit. Negative input still reports an error. Check desktop/mobile filtering and
-spin without JavaScript errors and run the existing price-boundary tests and
-full pytest suite.
+The records below describe different stages of development. Test totals belong
+to the stated run and environment; they are not one current total. An earlier
+failed check stays in the record even when a later change fixes the problem.
 
-### Maximum budget only — actual
+## Member contributions
 
-- Chromium at 1440px and 390px passed: one full-width Max budget field, no
-  minimum field/payload, successful filtering and spin with max 60, rejection
-  of negative input, and reset restoring the original dish count. No page errors.
-- Existing inclusive-price tests cover max 60 with both a 50-baht and a
-  60-baht dish eligible. Full pytest: 339 passed, 4 skipped in 5.20s.
-- Initial test collection needed the psycopg dependency from the newly synced
-  requirements.txt; installing the existing requirements resolved it. The first
-  browser harness read `price` instead of the API's `price_thb`; correcting the
-  harness passed at both widths.
-- `npm run build` and `git diff --check` passed. Browser harness/screenshots:
-  `/tmp/wswe-max-budget-check.cjs`, `/tmp/wswe-max-budget-{1440,390}.png`.
+### Siriphanaphon Sirikun — 6680085 — GitHub: Blimmy
 
-Updated: 2026-12-02. Current results only.
+I worked on the map, database, restaurant management and deployment, with
+AI assistance for implementation and checks. I also created Spinny.
 
-## Verification
-- `.venv/bin/python -m pytest -q` — **251 passed**. Python compilation and
-  syntax checks for map, management, login and account JavaScript passed.
-- Isolated PostgreSQL/browser checks passed for search, add/edit/delete/restore,
-  stable menu IDs, unknown prices, stale-edit rejection and map/totals refresh.
-- Teammate login integration passed signup, wrong/correct password, logout and
-  guest checks. The database application role can create/read accounts.
-- Seven area destinations, Hide/Show labels and desktop/mobile layouts passed;
-  account controls and management coexist at 320–1440 px without header overlap.
-  No browser page errors. Spinny states and reduced motion were also checked.
-- Published seed reproduced 470 restaurants / 2,188 branch menus in a temporary
-  database; repeated imports preserved existing edits. Italian is supported in
-  the database, imports and UI. Salaya One's five restaurants belong to Tang Sin.
-- Live Manage search/Edit loaded real menus. Test writes used temporary databases;
-  the live catalog remains 470 restaurants / 2,188 menu items. Backup taken before
-  installing the merged management/account schemas.
+- Map and API: Connected Python filtering to the restaurant list and map pins
+  through one response in `app/map/service.py`, so both use the same rules.
+  Commits: [01303ff](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/01303ff),
+  [8ce7fbb](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/8ce7fbb).
+- Database: Added PostgreSQL tables and import tools. The collection importer
+  skips existing IDs to preserve edits, so updated source prices need a separate
+  update. Unknown prices stay null. Commit:
+  [8c72e35](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/8c72e35).
+- Restaurant management: Added search, edit, delete and restore. Deletion hides
+  records with `active=false`; revision checks reject outdated edits. The current
+  app requires votes before applying changes. Commit:
+  [b0f76a4](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/b0f76a4).
+- Spinny: Created the mascot and added eight poses under `web/assets/spinny/`.
+  Its pose changes with searching, spinning, results and empty results, alongside
+  text messages. Commit:
+  [4958ec7](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/4958ec7).
+- Deployment: Added Vercel support, connected Neon and stored sessions in
+  PostgreSQL so separate server processes recognize the same login. Commits:
+  [d4ccc9f](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/d4ccc9f),
+  [d3461a8](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/d3461a8).
 
-## Limits
-- Unknown prices remain null; brand menus stay separate from branch-picker data.
-  Prices and business status are not verified current. External map tiles may fail.
-- Restore data recovers restaurants deleted through the editor, with saved menus.
-- Setup: `database/README.md`. Collection evidence:
-  `../restaurant-dataset/next-release/collections/`.
+One correction was Vercel requests returning 404 when the URL included
+`?path=...`. I changed `app/web.py` to match only the URL path. The regression
+test in `tests/test_manage_login.py` checks that map requests return 200 and
+invalid logins return 401 instead of a routing 404. Other tests cover matching,
+imports and management in `tests/test_map.py`, `tests/test_collection_import.py`
+and `tests/test_restaurant_admin.py`.
 
-## Team and AI use
-- Member contributions: Krittithee Kanjanapinchote, Siriphanaphon Sirikun and
-   — pending.
+I integrated teammates' work with hosted deployment in
+[71c8717](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/71c8717)
+and [e18d4b7](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/e18d4b7).
+Krittithee's original login, reviews, reports and picker updates are his work;
+my role here was integration. Napat describes his own work below.
+
+These checks confirm behaviour on tested inputs, not current prices or ease of
+use. A user walkthrough is still needed. My proposed next improvement is to
+show when restaurant and menu data were last checked.
+
+### Krittithee Kanjanapinchote
+
+
+
 
 ### Napat Oonsamatham
 - My technical contribution: I tested filter, pick, validate, and storage features. I implemented and tested 6 more verifiable restaurants with a new "Italian" cuisine, making sure that the addition does not interfere the previous tests. And debugged the filter hover highlight and UI cluster issue on mobile.
@@ -60,135 +65,340 @@ Updated: 2026-12-02. Current results only.
 - Supporting evidence: `uv run --with pytest pytest -q` passed and I checked that the tests covered enough important cases. UI debugs were tested using local bundled demo catalog.
 
 ## AI use
+
 - Codex and GitHub Copilot assisted implementation, UI review and test work.
 
-### Italian menu fill 07 expected checks
+## Repository used for deployment
 
-Expect source-backed new Italian menu observations, no duplicate dishes or original restaurant/menu/area changes, preserved null prices and source qualifiers, stable IDs and foreign keys, unchanged radius, repeat-import idempotence and passing live western filters/picker plus pytest. Record observed results after import.
+The team's source repository is
+[Krittithee-Kan/What-Should-We-Eat](https://github.com/Krittithee-Kan/What-Should-We-Eat).
+In our Vercel setup, we could not deploy directly from that repository under
+the teammate's account. We copied the project to
+[blimmy/What-Should-We-Eat](https://github.com/blimmy/What-Should-We-Eat)
+and used that repository for deployment.
 
-Additional expected checks: newly covered empty branches, live Italian filtering/picking, credential-free seed export, clean temporary database import matching the live catalog, repeat import preserving edits, and verified remote commit after push.
+For the synchronized release, both repositories had the same project code and
+commit history. We did not rewrite the application for Blimmy's repository.
+The deployment used the matching project version; database credentials and
+other deployment settings were supplied separately through Vercel. The
+sync/deploy record below documents the shared release. This describes our
+setup at that time, not a rule that Vercel can never deploy another person's
+repository. Later commits can make the two repositories differ again.
 
-Settings expected: guest Log in remains beside the gear; authenticated Logout is last. Both switches mirror real map state, labels and 3D behave as before, keyboard/outside dismissal work, no overflow at mobile widths, logout uses existing endpoint, and all tests pass.
+Website links from the existing project records:
 
-### Italian collection and Settings actual results
+- Main domain: [blim.in.th](https://blim.in.th).
+- Vercel address: [what-should-we-eat-two.vercel.app](https://what-should-we-eat-two.vercel.app).
 
-- Imported 91 menus across 18 existing branches: 66 Italian, 81 exact source-listed amounts, ten null prices, and eight previously empty branches covered. Live totals: 470 mapped restaurants, 2,188 branch menus, 259 restaurants with any menus and 233 with usable exact branch prices. No original rows or areas changed.
-- All 29 integrity/API checks passed; all new menus visible. Independent review caught one next-dish price association before import; that price was cleared. Repeat imports changed no counts. Pre-import and final backups created.
-- Live Chromium reload, Italian noodle/budget filtering and picking passed; a newly imported Pizza Company Boonthavorn dish was selected. All eight area API filters passed. The initial copied browser harness accidentally used a 50-baht maximum while expecting 100 for Tang Sin; its input was corrected and the full run passed. No application defect caused that timeout.
-- Shared seed clean restore exactly matched the live catalog, with 470 restaurants, 2,188 branch menus and 111 displayed brand rows. Repeated seed imports preserved data and an intentional temporary edit. Temporary database removed. Export excludes credentials, accounts, local paths, raw pages/images and private histories, retaining compact public price/source metadata and historical dates.
-- Settings gear preserves guest Log in beside it and puts authenticated Logout last. Real 3D pitch/building visibility and area labels, keyboard/Tab/outside dismissal, Escape preserving selected restaurant, switches before map initialization, reduced motion and 320/390/820/1440 layouts passed. Authentication/logout endpoints were mocked for those browser checks; no live account was modified. No page errors.
-- Final `.venv/bin/python -m pytest -q`: 251 passed in 0.83s. JavaScript syntax and git whitespace checks passed.
-- Detailed artifacts: `../restaurant-dataset/next-release/collections/2026-12-02-italian-menu-fill-07/`.
+These links were not checked live during this documentation edit. The dated
+deployment records below show what was verified at each stage.
 
-Smaller Settings expected: both switch labels and Logout render at 13px; 44px minimum touch targets and dropdown fit remain intact; existing tests pass.
+## Checks and results
 
-Smaller Settings actual: pytest passed (251 tests). Browser checks at 390px and 1440px confirmed 13px labels and Logout, 48px switch targets, a 44px Logout target, and a dropdown inside the viewport with no JavaScript errors. An initial bounds assertion ran during layout motion and failed; the repeat waited for fonts and settled layout and passed at both widths. `git diff --check` passed.
+### 1. Restaurant data and Italian menu collection — 2 December
 
-### Settings location retry — expected
+Expected: add dishes supported by saved sources, preserve existing IDs and
+area assignments, and keep unknown prices and source qualifications. Repeated
+imports should not add duplicates or overwrite edits. Check the database,
+filters, picker and a clean import of the shared seed file. The seed is the SQL
+file used to load the shared catalog into an empty database.
 
-Settings exposes Use my location for guests and signed-in users. The action calls the existing geolocation flow, reflects pending state, updates the location on success and gives actionable denied/unavailable feedback. Selecting an area cancels stale location results. Existing switches, account links, layout and pytest remain functional. No real user location or account mutations are needed for browser checks.
+Results:
 
-Spinny favicon expected: all three pages declare the existing 128px transparent Spinny PNG and serve it successfully; location flow and existing controls still pass browser checks.
+- Added 91 menus across 18 existing branches: 66 Italian dishes, 81 exact
+  source-listed prices and ten null prices. Eight previously empty branches
+  gained menus. No original rows or area assignments changed.
+- The resulting catalog had 470 mapped restaurants and 2,188 branch menus.
+  Of those restaurants, 259 had menus and 233 had usable exact branch prices.
+  Salaya One's five restaurants belonged to Tang Sin. Italian was supported
+  by the database, imports and interface.
+- All 29 integrity/API checks passed and all new menus were visible. A second
+  review found a price attached to the next dish before import; that price
+  was cleared. Repeated imports did not change counts. Backups were taken
+  before import and after completion.
+- Live Chromium checks passed for reload, Italian noodle/budget filters and
+  picking. A newly imported Pizza Company Boonthavorn dish was selected.
+  All eight area API filters passed. One copied test script used a 50-baht
+  maximum while expecting 100 for Tang Sin. Correcting that input fixed the
+  check; the timeout was not an application defect.
+- A clean seed import matched the live catalog: 470 restaurants, 2,188 branch
+  menus and 111 displayed brand rows. Replaying the seed preserved the data
+  and a deliberate temporary edit. The temporary database was removed.
+- The exported seed excludes credentials, accounts, local paths, raw pages,
+  images and private histories. It retains compact public price/source
+  information and historical dates.
+- The recorded pytest run passed **251 tests in 0.83s**. JavaScript syntax
+  and Git whitespace checks passed.
 
-### Settings location retry and Spinny favicon — actual
+Detailed artifacts:
+`../restaurant-dataset/next-release/collections/2026-12-02-italian-menu-fill-07/`.
 
-- Chromium checks passed at 1440px (guest) and 390px (mock signed-in user), using simulated geolocation: denial, retry, pending/disabled feedback, success marker, timeout recovery, keyboard activation and focus return, and ignoring a stale GPS result after area navigation. Both existing switches and authenticated-only Logout remain functional; no panel overflow or JavaScript errors. Button target is at least 44px. Screenshots and harness are in `/tmp/wswe-settings-location-*`.
-- All three HTML pages reference the existing transparent 128×128 Spinny PNG. Served icon bytes match the source asset. Original icon files and header logo remain unchanged.
-- `.venv/bin/python -m pytest -q`: 314 passed in 0.95s. JavaScript syntax and `git diff --check` passed.
-- Synced main through 31cfc29. Backed up the database, applied its existing report_schema.sql and restarted the current Python app. The reviews endpoint returns HTTP 200; the reports endpoint correctly returns HTTP 401 for the unauthenticated check (reports require login). Catalog remains 470 restaurants and 2,188 branch menus. No account/review/report content was created by these checks.
+The earlier shared verification summary also records successful isolated
+PostgreSQL/browser checks for search, add/edit/delete/restore, stable menu IDs,
+unknown prices, stale-edit rejection and map/totals refresh. Login integration
+covered signup, wrong and correct passwords, logout and guest access. The
+application database role could create and read accounts. Live management
+search/edit loaded real menus; test writes used temporary databases. A backup
+was taken before installing the combined account and management schemas.
 
-### Manage Restaurant in Settings — expected
+### 2. Settings and layout — 2 December
 
-Only one management trigger exists, inside Settings. It opens the existing database management dialog; closing by button or Escape returns focus to the visible gear. The dropdown fits mobile and desktop, guests retain access, signed-in Logout remains last, existing location/switch actions work, and pytest passes. Browser checks only read restaurant data.
+Expected: put the existing 3D and Show labels switches in Settings. Keep guest
+Log in beside the gear and signed-in Logout last. Support keyboard use, small
+screens and existing map/account behaviour.
 
-### Manage Restaurant in Settings — actual
+Results: 3D pitch/building visibility, area labels, Tab, outside-click dismissal
+and Escape passed. Escape kept the selected restaurant. Switches also worked
+before map initialization. Checks covered reduced motion and widths of
+320, 390, 820 and 1440 px, with no page errors. Account/logout responses were
+mocked for these checks; no live account changed. The earlier layout summary
+also records seven area destinations, Hide/Show labels and no header overlap
+between account and management controls from 320–1440 px. Spinny states and
+reduced motion were checked.
 
-- Moved the existing trigger into Settings after Use my location. It retains the original dialog and database logic; Logout remains last for signed-in users.
-- Browser checks passed at 1440px (guest) and 390px (mock signed-in user): one trigger, dialog loads real restaurant rows, keyboard activation, close-button/Escape dismissal after loading, focus restored to the gear, 44px minimum target and no dropdown overflow or page errors. No restaurant data was changed.
-- Initial browser check found focus left the modal when loading disabled its controls. Explicitly focusing the dialog after disabling controls fixed it. A subsequent test pressed Escape during loading; the existing busy guard correctly prevented closing. The test was corrected to wait for loading, then passed.
-- Existing location denial/retry/success/timeout/stale-result checks, switches and favicon checks also passed. Screenshots and harness: `/tmp/wswe-manage-settings-*`.
-- Final pytest: 314 passed in 0.86s. JavaScript syntax and git whitespace checks passed.
+A later text-size change reduced switch and Logout text to 13px while keeping
+touch targets at least 44px. At 390px and 1440px, checks found 48px switch
+targets, a 44px Logout target and no dropdown overflow or JavaScript errors.
+The first size assertion ran during layout motion; waiting for fonts and layout
+to settle fixed the check. Pytest passed **251 tests** and `git diff --check`
+passed.
 
-### 2026-12-03 — Vercel and hosted PostgreSQL preparation — actual
+### 3. Location retry and Spinny favicon — 3 December
 
-- Existing suite passed: 314 tests. After adding cloud tests, the complete run with `WSWE_TEST_DATABASE_URL` passed: **326 tests**. Integration used a disposable PostgreSQL 16 container and a database-owner role without superuser privileges; the existing local application database was not changed.
-- Fresh cloud schema/seed loaded 470 restaurants and 2,188 branch menus. Repeated setup preserved a deliberate edit. Two independent HTTP processes shared accounts/sessions and reviews. Session expiry/logout, shared login throttling, menu report writes/reads, administrator edits, stale-revision rejection, guest denial (including a spoofed localhost header), cross-origin refusal, Secure cookies and blocked legacy filesystem writes passed.
-- `@vercel/python` 35.0.1 built the Python 3.12 function with app code, web assets, psycopg and its binary dependency; database setup/seed and tests were excluded from the function bundle. Initial local builder harness reused its input directory as output and truncated temporary copies; corrected the harness to use separate input/work directories and rebuilt successfully. Repository source files were unaffected.
-- Invoked the generated Vercel runtime locally against the disposable database: `/api/map/bootstrap` and `/api/auth/me` returned HTTP 200, with catalog count 470. Used the local native psycopg installation for this macOS runtime check; the generated deployment bundle contains Linux binaries.
-- `node --check web/account.js` and `git diff --check` passed.
-- No Neon database or Vercel project was provisioned and no deployment was initiated. A live provider deployment still requires the user to initialize their online database, set `DATABASE_URL` and deploy. `docs/VERCEL.md` gives those steps.
+Expected at this stage: guests and signed-in users could retry location access
+from Settings. Show loading and useful failure messages; ignore an old GPS
+reply after the user chooses another area. Use the existing transparent 128px
+Spinny PNG as the favicon on the map, login and My reviews pages.
 
-### 2026-12-03 — Upstream sync into blimmy/main — actual
+Results:
 
-- Merged upstream commits 8fbb862, 1d56143 and d4bee1a: nearest-branch
-  selection, unique restaurant/dish totals, unpriced dishes without a budget,
-  and authenticated restaurant management.
-- Resolved app/web.py conflict by retaining hosted administrator/origin checks
-  alongside upstream login enforcement. Reconciled account.js so signed-in
-  non-admin users cannot see the hosted editor; local guests have no management
-  capability. Session-store failures return HTTP 503.
-- Full pytest with WSWE_TEST_DATABASE_URL: **339 passed in 4.41s**. Used a new
-  disposable PostgreSQL 16 container and a non-superuser database-owner role.
-  Tests include cross-process cloud sessions, accounts, reviews, reports, admin
-  writes, non-admin refusal, seed replay and the upstream picker changes.
-- Node syntax checks passed for account.js and map.js; git diff --check passed.
-  A Node VM account-rendering harness passed guest, hosted member, admin, local
-  member and failed-fetch management visibility checks. No browser visual check
-  was performed for this merge.
-- Read-only requests to the existing Vercel site's map/bootstrap and auth/me
-  both returned HTTP 503 before this update was pushed. Online database
-  configuration remains a separate setup step; no production data was changed.
+- Chromium checks passed at 1440px for a guest and 390px for a mocked
+  signed-in user. Simulated location responses covered denial, retry, loading,
+  success, timeout recovery and ignoring old responses. Keyboard activation,
+  focus return, switches and signed-in-only Logout passed. No overflow or
+  JavaScript errors occurred; the location target was at least 44px.
+- All three pages served the same transparent 128×128 Spinny PNG as the source
+  asset. The header logo and original icon files were unchanged.
+- Pytest passed **314 tests in 0.95s**. JavaScript syntax and whitespace
+  checks passed. Artifacts: `/tmp/wswe-settings-location-*`.
+- The app was synced through `31cfc29`. After a backup, the existing
+  `report_schema.sql` was applied and the local Python app restarted. Reviews
+  returned HTTP 200; an unauthenticated reports request correctly returned 401.
+  The catalog stayed at 470 restaurants and 2,188 menus. These checks did not
+  create account, review or report content.
 
-### 2026-12-03 — Neon production and Vercel deployment — actual
+The Settings location button was removed later; see section 8. These checks
+used simulated location responses, not a real user's location.
 
-- Installed Neon CLI 9.12.4, completed browser authentication, linked the
-  requested project young-pine-69468084 / production, and ran `neon deploy`.
-  Output: `No changes — branch production already matches the policy`; Postgres
-  variables were pulled into ignored .env.local. Used the installed neon and
-  neon-postgres skills; retained psycopg and the existing account implementation.
-- Validated schema/seed on a disposable Neon branch first. Production was empty
-  before setup. `npm run db:setup` reported `Ready: 470 restaurants, 2188 branch
-  menus; database size 12 MB.` Setup prefers the direct URL; app uses pooling.
-- `npm run build` passed: Python function/application compilation, syntax of
-  nine browser JavaScript files, database schema construction and seed checksum.
-- Full pytest against disposable PostgreSQL 16 with a non-superuser database
-  owner: **342 passed in 5.18s**. Includes query-bearing Vercel routes, direct
-  setup URL selection and all cloud integration tests.
-- Three Neon integration cases passed (seed replay, shared session persistence,
-  login throttling). The longer two-process HTTP test hit intermittent HTTP 503
-  and a 30-second timeout over the local-to-Neon connection. It passed on the
-  disposable local database; do not represent the full Neon pytest run as passed.
-- Both local npm start with Neon and the deployed production site passed the
-  full catalog/budget/spin/signup/session/review/logout/login verification.
-  `npm run check:cloud -- https://what-should-we-eat-two.vercel.app` passed every
-  check, including a direct database read of the password hash and review.
-  Each temporary verification account, session and review was removed.
-- Vercel project what-should-we-eat received pooled DATABASE_URL as a Production
-  Secret. Deployment 72yoh8QvZy2JWXpvANXuPhaHj7C1 reached READY and was aliased
-  to https://what-should-we-eat-two.vercel.app. Vercel built Python 3.12.
-- First live deployment exposed a real routing bug: Vercel appends ?path=... to
-  rewritten requests, so exact POST-route comparisons returned 404. Normalizing
-  POST paths and adding regression coverage fixed map/auth/manage/report routes.
-- Initial test harness incorrectly exported cloud variables into unit tests
-  and used libpq connection syntax where the test guard required a URL. Fixed
-  the harness. Its failure diagnostics exposed a database credential; rotated
-  the production role password, refreshed local env and only then configured
-  Vercel. The temporary Neon branch and its credentials were removed afterwards.
-- A rerun after an interrupted admin test initially made a no-op name edit;
-  changed the fixture to a unique name per run so stale-write rejection remains
-  meaningful without weakening the assertion. Initial local port 5174 was busy;
-  used 52731. No other running application was stopped.
-- Deployment dry run inspected 155 source files and excluded dotenv files.
+### 4. Move Manage Restaurant into Settings — 3 December
+
+Expected at this stage: one management button in Settings, below Use my
+location. Keep the existing dialog, close Settings before opening it, and
+return focus to the gear when the dialog closes. Guests still had access at
+this point; later login and voting changes replaced that access rule.
+
+Results: checks at 1440px for a guest and 390px for a mocked signed-in user
+passed. The dialog loaded real restaurant rows; keyboard opening, close/Escape,
+focus return and a minimum 44px target passed. There was no overflow or browser
+error, and no restaurant data changed. Location retry/denial/success/timeout,
+old-response handling, switches and favicon checks also passed.
+
+One real UI issue appeared: focus left the dialog when loading disabled its
+controls. Explicitly focusing the dialog fixed it. Another check pressed Escape
+while loading; the existing busy guard correctly blocked dismissal. Waiting
+for loading to finish made that check pass.
+
+Pytest passed **314 tests in 0.86s**; JavaScript syntax and whitespace checks
+passed. Artifacts: `/tmp/wswe-manage-settings-*`.
+
+### 5. Prepare Vercel and hosted PostgreSQL — 3 December
+
+The existing suite passed 314 tests. With cloud tests and a disposable
+PostgreSQL 16 database, the full run passed **326 tests**. The database owner
+was not a superuser, and the existing local application database was unchanged.
+
+Fresh setup loaded 470 restaurants and 2,188 menus. Repeating setup preserved a
+deliberate edit. Two separate HTTP processes shared accounts, sessions and
+reviews. Tests covered expiry/logout, shared login throttling, menu reports,
+admin edits, stale revisions, guest denial including a spoofed localhost
+header, cross-origin refusal, Secure cookies and blocked old file writes.
+
+`@vercel/python` 35.0.1 built the Python 3.12 function with app code, web assets,
+psycopg and its binary dependency. Setup files, seed data and tests were not in
+the deployed function bundle. The first build script reused the input folder
+as output and truncated temporary copies. Separate input/work folders fixed
+it; repository files were unaffected.
+
+The generated runtime was also called locally against the disposable database.
+`/api/map/bootstrap` and `/api/auth/me` returned 200, with 470 catalog entries.
+That macOS check used local native psycopg; the deployment bundle had Linux
+binaries. JavaScript syntax and whitespace checks passed.
+
+No hosting resources were created during this preparation stage. Actual Neon
+setup and Vercel deployment happened later, in section 7.
+
+### 6. Merge teammate picker and login changes — 3 December
+
+Merged `8fbb862`, `1d56143` and `d4bee1a`: nearest-branch selection, unique
+restaurant/dish totals, unpriced dishes when no budget is set, and login for
+management. The merge kept hosted PostgreSQL support. At this stage,
+`app/web.py` kept both login and hosted administrator checks; `web/account.js`
+hid the hosted editor from signed-in non-admins. Session-store failures
+returned 503. The later voting change replaced the admin-only editing rule.
+
+The full suite passed **339 tests in 4.41s** with `WSWE_TEST_DATABASE_URL`
+pointing to a new disposable PostgreSQL 16 database and a non-superuser owner.
+Coverage included shared sessions, accounts, reviews, reports, admin writes,
+non-admin refusal, seed replay and the picker changes. JavaScript syntax,
+whitespace and a Node VM check of account-button visibility passed. That
+visibility check covered guest, hosted member, admin, local member and fetch
+failure. No browser visual check was performed for this merge.
+
+Read-only checks of the existing Vercel site's bootstrap and auth endpoints
+returned 503 before the update was pushed. Online database setup was still
+pending at that point. No production data changed during this merge check.
+
+### 7. Neon setup and Vercel deployment — 3 December
+
+Neon CLI 9.12.4 was installed and authenticated. Project
+`young-pine-69468084`, branch `production`, was linked. `neon deploy` reported
+`No changes — branch production already matches the policy`. Database variables
+were saved in ignored `.env.local`; psycopg and the existing accounts were kept.
+The Neon and neon-postgres skills were used during that work.
+
+Schema/seed setup was checked on a temporary Neon branch before production.
+Production was empty. `npm run db:setup` then reported 470 restaurants,
+2,188 branch menus and a 12 MB database. Setup prefers a direct connection;
+the running app uses a pooled connection.
+
+Results:
+
+- `npm run build` passed Python compilation, syntax checks for nine browser
+  JavaScript files, database schema construction and the seed checksum.
+- The full suite passed **342 tests in 5.18s** on disposable PostgreSQL 16 with
+  a non-superuser owner. It included query-bearing Vercel URLs, setup URL
+  selection and the cloud integration tests.
+- Three Neon integration cases passed: seed replay, shared sessions and login
+  throttling. The longer two-process HTTP case hit intermittent 503 responses
+  and a 30-second timeout from the local machine to Neon. It passed on the
+  disposable local database. This initial full Neon pytest run did not pass.
+- Both the local app connected to Neon and the deployed site passed catalog,
+  budget, spin, signup, session, review, logout and login checks.
+  `npm run check:cloud -- https://what-should-we-eat-two.vercel.app` passed all
+  its checks, including direct database reads of the password hash and review.
+  Temporary verification accounts, sessions and reviews were removed.
+- Vercel stored the pooled `DATABASE_URL` as a Production Secret. Deployment
+  `72yoh8QvZy2JWXpvANXuPhaHj7C1` reached READY and used Python 3.12 at
+  `https://what-should-we-eat-two.vercel.app`.
+
+Problems found and handled:
+
+- Vercel added `?path=...` to rewritten requests. Exact POST route comparisons
+  returned 404. Dispatching on the URL path and adding regression tests fixed
+  map, auth, management and report routes.
+- A test script exported cloud variables into unit tests and used libpq
+  connection text where the test guard required a URL. The script was fixed.
+  Its failure output exposed a database credential; the production password
+  was rotated and local settings refreshed before Vercel was configured.
+  The temporary Neon branch and credentials were removed.
+- A rerun after an interrupted admin test made an edit that changed nothing.
+  Giving the test record a unique name per run made the stale-write check
+  meaningful again without weakening its assertion. Port 5174 was busy, so
+  the test used 52731 without stopping another application.
+- A deployment dry run checked 155 source files and excluded dotenv files.
   Environment precedence and pooled/direct URL selection checks passed.
-- Added blim.in.th to the existing Vercel project. THNIC WHOIS reports ACTIVE,
-  expiry 13 May 2027. Vercel requires ns1.vercel-dns.com and ns2.vercel-dns.com.
-  User reported saving the change in THNIC; DNS delegation/HTTPS were still
-  pending at the last check. The vercel.app URL works while propagation completes.
 
-Remove Settings location expected: no location action inside Settings; remaining controls and My location in the area dropdown work without JavaScript errors; pytest passes.
+The domain `blim.in.th` was added to Vercel. At that check, THNIC WHOIS showed
+ACTIVE with expiry on 13 May 2027. Vercel required `ns1.vercel-dns.com` and
+`ns2.vercel-dns.com`. The user reported saving the change in THNIC, but DNS/HTTPS
+were still pending at that point; the vercel.app URL worked. This is a
+historical setup result, not a fresh domain check.
 
-Remove Settings location actual: browser checks passed at 390px and 1440px for removal, switches, Escape, dropdown GPS retry and area navigation; no page errors. JavaScript syntax and whitespace checks passed. Pytest: 320 passed, 1 failed (`test_logged_in_users_can_use_manage_restaurant`, POST returned 400). The same failure reproduces on unmodified HEAD in a temporary checkout; unrelated to this UI removal.
+### 8. Remove the Settings location button — 3 December
 
-Sync/deploy expected: both repositories have identical commits; guest management is refused; signed-in members can propose/vote but one user cannot apply changes; five distinct votes apply once; hosted sessions/query routing, map, reviews and settings still work. Validate additive schema before production migration.
+Expected: remove that button and its handlers while keeping My location in
+the area dropdown. Check remaining Settings actions, area navigation and tests.
 
-Sync/deploy actual (2026-12-03): full suite **343 passed**, including all four hosted integration cases against disposable PostgreSQL. Build and whitespace checks passed. Neon checks covered persistent sessions, throttling, reviews/reports, five distinct votes, duplicate votes and withdrawal. They exposed stale no-op proposals returning 400 instead of 409; the revision check was fixed and retested on Neon and in the full suite. Desktop/mobile browser checks passed for signed-in management, pending proposals, withdrawal and Settings removal. The initial browser harness missed the collapsed coordinate fields; opening them resolved the test timeout. Voting-schema migration passed on a Neon branch and production: all 22 existing tables unchanged, 470 restaurants / 2,188 menus retained. No production restaurant edits were used for verification.
+Browser checks passed at 390px and 1440px for removal, switches, Escape,
+location retry from the area dropdown and area navigation. No page errors
+occurred. JavaScript syntax and whitespace checks passed.
+
+Pytest returned **320 passed, 1 failed**. The failure was
+`test_logged_in_users_can_use_manage_restaurant`: POST returned 400. It also
+failed on unchanged HEAD in a temporary checkout, so it was not caused by
+removing the location button.
+
+### 9. Synchronize voting and deployment — 3 December
+
+Expected: both repositories should have the same commits. Guests cannot manage
+restaurants. Signed-in users can propose changes and vote, but one account
+cannot apply a change alone. Five distinct votes apply it once. Check existing
+sessions, query routing, map, reviews and Settings, and test the new schema
+before applying it to production.
+
+Results: the full suite passed **343 tests**, including all four hosted
+integration cases on disposable PostgreSQL. Build and whitespace checks
+passed. Neon checks covered persistent sessions, throttling, reviews/reports,
+five distinct votes, duplicate votes and withdrawal.
+
+Those checks found old proposals with no effective change returning 400 instead
+of the expected 409 conflict. The revision check was fixed and tested again
+on Neon and in the full suite. Desktop/mobile browser checks passed for
+signed-in management, pending proposals, withdrawal and Settings removal.
+A test script initially missed the collapsed coordinate fields; opening them
+fixed that timeout.
+
+The voting schema update passed on a Neon branch and then production. All
+22 existing tables were unchanged, and 470 restaurants / 2,188 menus remained.
+Verification did not edit production restaurants.
+
+### 10. Maximum budget only — 3 December
+
+Expected: remove the minimum-budget input and `min_price` from browser
+requests. A maximum of 60 includes dishes at 60 or less. Blank/reset means no
+budget limit. Negative values show an error. Check filters and spin on desktop
+and mobile, plus the existing price-boundary tests and full suite.
+
+Results: Chromium at 1440px and 390px showed one full-width Max budget input
+and no minimum field or payload. Filtering/spin at max 60, rejection of negative
+values and reset to the original dish count passed with no page errors.
+Existing inclusive-price tests include both a 50-baht and a 60-baht dish.
+
+The run passed **339 tests, with 4 skipped, in 5.20s**. Initial collection
+needed psycopg from the updated `requirements.txt`; installing the existing
+requirements fixed it. The first browser script read `price` instead of the
+API's `price_thb`; fixing the script passed at both widths. Build and whitespace
+checks passed. Artifacts: `/tmp/wswe-max-budget-check.cjs` and
+`/tmp/wswe-max-budget-{1440,390}.png`.
+
+## What the evidence does not establish
+
+- Prices and business status are not confirmed current. Unknown prices stay
+  null. Brand menus remain separate from branch-picker data.
+- External map tiles can fail. A passing check does not guarantee uptime.
+- Restore recovers restaurants deleted through the editor, with their saved
+  menus; it is not a general backup recovery claim.
+- Mocked login and simulated location checks do not test a real account or
+  permission prompt. Historical `/tmp/` artifacts may not exist on another
+  machine; do not claim they are available without checking.
+- No completed user walkthrough is documented here. Record the participant's
+  task, difficulty, feedback and resulting change when it happens. If it is
+  still pending at the demonstration, give the real planned date.
+
+Setup references: [database/README.md](database/README.md) and
+[docs/VERCEL.md](docs/VERCEL.md). Collection evidence is under
+`../restaurant-dataset/next-release/collections/`.
+
+## Documentation review — 3 December
+
+This edit changes only EVIDENCE.md and PLAN.md. It reorganizes the history,
+uses simpler explanations and adds Siriphanaphon's contribution with commit
+references. Napat's existing text is kept unchanged and checked against the
+original files using Git authorship information.
+
+The local check `env -u WSWE_TEST_DATABASE_URL .venv/bin/python -m pytest -q`
+returned **339 passed, 4 skipped in 3.50s**. The four cloud integration cases
+were skipped because no disposable database was configured for this run.
+This is not a new production or full database-integration check. No application
+code, database or deployment was changed. The documents are left local for
+review, without a commit or push.
