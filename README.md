@@ -36,6 +36,75 @@
   animation. JavaScript does not reimplement application rules.
 
 ## Setup, run and test
+Use Python 3.12 and install the test dependencies in a virtual environment.
+
+### Windows PowerShell
+
+Run from the repository root. Create the Python 3.12 environment with `py`,
+then install the requirements into it:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+#### Bundled demo catalog
+
+```powershell
+$env:MAP_DATA_PATH = "data\map_demo.json"
+.\.venv\Scripts\python.exe -m app.web
+```
+
+Open `http://localhost:5173`. Press `Ctrl+C` to stop the server. This mode uses
+the bundled demo data and does not require Docker.
+
+#### Database-backed app (Docker Desktop)
+
+Install and start Docker Desktop for Windows using the
+[official installation guide](https://docs.docker.com/desktop/setup/install/windows-install/),
+including its Windows and WSL 2 prerequisites. Restart PowerShell after
+installation, then verify Docker is running:
+
+```powershell
+docker --version
+docker compose version
+```
+
+From the repository root, start PostgreSQL and install the app's schemas:
+
+```powershell
+.\.venv\Scripts\python.exe database\manage.py start
+```
+
+The first start creates the local `.env.database` credentials and an empty
+database. To populate it with the bundled snapshot (470 restaurants and 2,188
+branch menu items), run this once from the repository root. `cmd.exe` handles
+the SQL file's `<` input redirection for PowerShell:
+
+```powershell
+cmd.exe /d /s /c "docker compose --env-file .env.database -f compose.database.yaml exec -T db psql -X -v ON_ERROR_STOP=1 -U wswe_owner -d what_should_we_eat < database\seed\catalog.sql"
+```
+
+Check the loaded counts, then start the app in database mode:
+
+```powershell
+.\.venv\Scripts\python.exe database\manage.py status
+Remove-Item Env:MAP_DATA_PATH -ErrorAction SilentlyContinue
+.\.venv\Scripts\python.exe -m app.web
+```
+
+Open `http://localhost:5173` and check that restaurant markers and catalog
+totals load; then try a filter and **Spin my matches**. Press `Ctrl+C` to stop
+the app, then stop PostgreSQL while keeping its data:
+
+```powershell
+.\.venv\Scripts\python.exe database\manage.py stop
+```
+
+Do not use `docker compose down -v`; it deletes the database volume.
+
+### macOS and Linux
+
 Use Python 3.12 and install the test dependencies in a virtual environment:
 
 ```sh
@@ -58,7 +127,7 @@ python -m app.web
 ```
 
 Open `http://localhost:5173`. Without `MAP_DATA_PATH`, the app reads PostgreSQL.
-A new database starts empty. Import the shared **470 restaurants / 2,097 branch
+A new database starts empty. Import the shared **470 restaurants / 2,188 branch
 menus** using [the bundled seed instructions](database/seed/README.md); no external
 release is needed for this snapshot. Credentials, backups and raw source archives
 remain local. For a separate evidence release, import its accepted base catalog with:
