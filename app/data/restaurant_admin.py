@@ -1,9 +1,9 @@
-"""Local database management. Map reads retain their separate read-only role."""
+"""Catalog management through hosted PostgreSQL or the local owner transport."""
 import json
 import os
 import subprocess
 
-from app.data import postgres_catalog
+from app.data import postgres_catalog, cloud_postgres
 from app.constants import CUISINES, CATEGORIES
 from app.map.areas import AREA_CHOICES
 from app.presentation import CUISINE_LABELS, CATEGORY_LABELS
@@ -24,20 +24,23 @@ def query(statement):
     if os.environ.get('MAP_DATA_PATH'):
         raise ValueError('Restaurant management requires database mode. Restart without MAP_DATA_PATH.')
     try:
-        values = dict(line.split('=', 1) for line in postgres_catalog.CONFIG.read_text().splitlines()
-                      if line and not line.startswith('#'))
-        password = values['POSTGRES_PASSWORD']
-        if not password:
-            raise ValueError()
-        response = subprocess.run(
-            ['docker', 'exec', '-i', '-e', 'PGPASSWORD', postgres_catalog.CONTAINER,
-             'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
-             '-U', 'wswe_owner', '-d', DATABASE, '-Atq'],
-            input=statement, text=True, encoding='utf-8', capture_output=True, timeout=20, check=False,
-            env={**os.environ, 'PGPASSWORD': password})
-        if response.returncode:
-            raise ValueError()
-        result = json.loads(response.stdout)
+        if cloud_postgres.configured():
+            result = cloud_postgres.query(statement)
+        else:
+            values = dict(line.split('=', 1) for line in postgres_catalog.CONFIG.read_text().splitlines()
+                          if line and not line.startswith('#'))
+            password = values['POSTGRES_PASSWORD']
+            if not password:
+                raise ValueError()
+            response = subprocess.run(
+                ['docker', 'exec', '-i', '-e', 'PGPASSWORD', postgres_catalog.CONTAINER,
+                 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
+                 '-U', 'wswe_owner', '-d', DATABASE, '-Atq'],
+                input=statement, text=True, encoding='utf-8', capture_output=True, timeout=20, check=False,
+                env={**os.environ, 'PGPASSWORD': password})
+            if response.returncode:
+                raise ValueError()
+            result = json.loads(response.stdout)
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         raise OSError('Restaurant management is unavailable. Check the database setup.') from None
     if isinstance(result, dict) and result.get('error'):

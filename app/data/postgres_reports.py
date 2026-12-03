@@ -1,10 +1,11 @@
-"""Store menu reports in the local Docker PostgreSQL database.
+"""Store menu reports in hosted PostgreSQL or the local Docker database.
 
 The web app may only read reports and call public.menu_report_action.
 That database function counts the confirmations and changes the menu
 when enough people agree, so the app itself never edits menu_items.
 """
 import json
+from app.data import cloud_postgres
 
 from app.data.postgres_reviews import PAYLOAD, build_script
 from app.data.postgres_users import run_with_docker
@@ -33,7 +34,12 @@ class PostgresReportRepository:
         self._run = run
 
     def _answer(self, sql, payload):
-        output = self._run(build_script(sql, payload))
+        script = build_script(sql, payload)
+        if self._run is run_with_docker and cloud_postgres.configured():
+            encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8").hex()
+            output = json.dumps(cloud_postgres.query_template(sql, {"payload": encoded}))
+        else:
+            output = self._run(script)
         try:
             return json.loads(output.strip())
         except json.JSONDecodeError:

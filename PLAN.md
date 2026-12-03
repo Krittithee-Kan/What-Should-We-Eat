@@ -1,5 +1,13 @@
 # Implementation plan
 
+## Maximum budget only — 2026-12-03
+
+Remove the minimum-budget control from the home page and its outgoing filter
+payload. Give the remaining maximum-budget field the full available width.
+Keep inclusive maximum-price matching and optional empty budget; update the
+user-facing behavior documentation as requested. Verify filtering, spin, reset,
+invalid input and mobile/desktop layout, then run pytest.
+
 ## Database restaurant management (2026-12-02)
 Connect Manage Restaurant to the map database. Add/edit restaurant location,
 area and branch menus; keep stable IDs, price qualifiers and edit history. Delete
@@ -234,5 +242,40 @@ Scope addition: use the existing transparent Spinny default PNG as the browser f
 
 Move the existing Manage Restaurant trigger beneath Use my location in Settings, retaining its ID and existing dialog logic. Close Settings and return focus to its gear before opening the modal, so modal dismissal restores focus to a visible control. Keep Logout last. Check desktop/mobile guest and signed-in layouts, keyboard/modal dismissal, existing actions and pytest; then push.
 
+## 2026-12-03 — Prepare personal repository for Vercel
+
+User selected a production deployment and authorized psycopg. Add a Vercel HTTP entrypoint, direct PostgreSQL transport, database-backed sessions and login throttling, and authenticated cloud restaurant management. Preserve Docker/local workflows and existing filter/pick rules. Provide an idempotent, manually run cloud schema/seed setup and deployment instructions. Validate against an isolated temporary PostgreSQL database, run the existing suite and new cloud integration checks, and push only to blimmy/What-Should-We-Eat. The user performs deployment; no hosting resources are provisioned.
+
+## 2026-12-03 — Sync upstream into personal repository
+
+Merge upstream main through d4bee1a (three commits) into blimmy/main, preserving
+the Vercel entrypoint, hosted PostgreSQL transport, persistent sessions and admin
+authorization. Resolve the HTTP login-check conflict by retaining both local
+login requirements and hosted administrator checks. Reconcile management button
+visibility with the server capability so a signed-in non-admin is not shown the
+cloud editor. Run pytest including existing disposable-database integration
+checks, JavaScript syntax checks and account visibility checks; record observed
+results and push only to blimmy/What-Should-We-Eat.
+
+## 2026-12-03 — Neon and Vercel deployment
+
+Use the requested Neon organization/project and production branch. Preserve the
+Python HTTP adapter, psycopg driver and existing account/review implementation.
+Use pooled DATABASE_URL for the app and DATABASE_URL_UNPOOLED for schema/seed
+setup. Add npm build/start/setup commands with local dotenv loading, retaining
+platform environment precedence and keeping secrets outside Git and web assets.
+Validate schema/seed on an isolated Neon branch before production setup; run
+pytest and HTTP account/review/catalog checks. Configure the existing Vercel
+project, deploy production as requested, and verify its public endpoints.
+
+Deployment verification found Vercel appending the rewrite capture as a query
+parameter. Normalize POST routes to the URL path and cover query-bearing map,
+auth and management requests. Add the requested blim.in.th domain to the
+existing Vercel project; DNS delegation must be changed in the user's THNIC
+account to the exact Vercel nameservers before HTTPS can be verified.
+
 ### Remove Settings location action — 2026-12-03
 Remove the requested Use my location button and its event bindings. Keep location access in the area dropdown and update location feedback to point there. Verify Settings, area navigation and pytest.
+
+### Synchronize repositories and redeploy — 2026-12-03
+Merge upstream login-only management/voting and location-button removal with hosted PostgreSQL, persistent sessions and Vercel routing. Use the five-vote workflow for every signed-in account in local and hosted modes. Add voting schema to cloud setup, test on an isolated database, preserve production data, push the same merge to both main branches and redeploy blim.in.th.

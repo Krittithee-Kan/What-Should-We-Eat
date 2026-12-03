@@ -7,6 +7,8 @@
   const settingsPanel = document.getElementById("settings-panel");
   const logoutRow = document.getElementById("settings-logout-row");
   const logout = document.getElementById("settings-logout");
+  const manageButton = document.getElementById("manage-open");
+  manageButton.hidden = true;
 
   function setSettingsOpen(open, returnFocus = false) {
     settingsPanel.hidden = !open;
@@ -51,11 +53,11 @@
     location.replace("/login.html");
   });
 
-  function render(user) {
+  function render(user, canManage = false) {
     box.replaceChildren();
     logoutRow.hidden = !user;
-    // Only logged-in users may change restaurants directly (the server checks this too).
-    document.getElementById("manage-open").hidden = !user;
+    // The server allows signed-in members to propose and vote in both modes.
+    manageButton.hidden = !user || !canManage;
     const name = document.createElement("span");
     name.className = "account-name";
     if (user) {
@@ -81,7 +83,7 @@
         location.replace("/login.html");
         return;
       }
-      render(body.user);
+      render(body.user, body.can_manage);
     })
     .catch(() => render(null));
 })();

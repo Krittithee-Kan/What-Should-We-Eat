@@ -1,5 +1,27 @@
 # Development evidence
 
+### Maximum budget only — expected
+
+The user requests only Max budget: no minimum field or min_price in browser
+requests. Max 60 includes dishes at 60 and below; blank/reset removes the budget
+limit. Negative input still reports an error. Check desktop/mobile filtering and
+spin without JavaScript errors and run the existing price-boundary tests and
+full pytest suite.
+
+### Maximum budget only — actual
+
+- Chromium at 1440px and 390px passed: one full-width Max budget field, no
+  minimum field/payload, successful filtering and spin with max 60, rejection
+  of negative input, and reset restoring the original dish count. No page errors.
+- Existing inclusive-price tests cover max 60 with both a 50-baht and a
+  60-baht dish eligible. Full pytest: 339 passed, 4 skipped in 5.20s.
+- Initial test collection needed the psycopg dependency from the newly synced
+  requirements.txt; installing the existing requirements resolved it. The first
+  browser harness read `price` instead of the API's `price_thb`; correcting the
+  harness passed at both widths.
+- `npm run build` and `git diff --check` passed. Browser harness/screenshots:
+  `/tmp/wswe-max-budget-check.cjs`, `/tmp/wswe-max-budget-{1440,390}.png`.
+
 Updated: 2026-12-02. Current results only.
 
 ## Verification
@@ -78,6 +100,86 @@ Only one management trigger exists, inside Settings. It opens the existing datab
 - Existing location denial/retry/success/timeout/stale-result checks, switches and favicon checks also passed. Screenshots and harness: `/tmp/wswe-manage-settings-*`.
 - Final pytest: 314 passed in 0.86s. JavaScript syntax and git whitespace checks passed.
 
+### 2026-12-03 — Vercel and hosted PostgreSQL preparation — actual
+
+- Existing suite passed: 314 tests. After adding cloud tests, the complete run with `WSWE_TEST_DATABASE_URL` passed: **326 tests**. Integration used a disposable PostgreSQL 16 container and a database-owner role without superuser privileges; the existing local application database was not changed.
+- Fresh cloud schema/seed loaded 470 restaurants and 2,188 branch menus. Repeated setup preserved a deliberate edit. Two independent HTTP processes shared accounts/sessions and reviews. Session expiry/logout, shared login throttling, menu report writes/reads, administrator edits, stale-revision rejection, guest denial (including a spoofed localhost header), cross-origin refusal, Secure cookies and blocked legacy filesystem writes passed.
+- `@vercel/python` 35.0.1 built the Python 3.12 function with app code, web assets, psycopg and its binary dependency; database setup/seed and tests were excluded from the function bundle. Initial local builder harness reused its input directory as output and truncated temporary copies; corrected the harness to use separate input/work directories and rebuilt successfully. Repository source files were unaffected.
+- Invoked the generated Vercel runtime locally against the disposable database: `/api/map/bootstrap` and `/api/auth/me` returned HTTP 200, with catalog count 470. Used the local native psycopg installation for this macOS runtime check; the generated deployment bundle contains Linux binaries.
+- `node --check web/account.js` and `git diff --check` passed.
+- No Neon database or Vercel project was provisioned and no deployment was initiated. A live provider deployment still requires the user to initialize their online database, set `DATABASE_URL` and deploy. `docs/VERCEL.md` gives those steps.
+
+### 2026-12-03 — Upstream sync into blimmy/main — actual
+
+- Merged upstream commits 8fbb862, 1d56143 and d4bee1a: nearest-branch
+  selection, unique restaurant/dish totals, unpriced dishes without a budget,
+  and authenticated restaurant management.
+- Resolved app/web.py conflict by retaining hosted administrator/origin checks
+  alongside upstream login enforcement. Reconciled account.js so signed-in
+  non-admin users cannot see the hosted editor; local guests have no management
+  capability. Session-store failures return HTTP 503.
+- Full pytest with WSWE_TEST_DATABASE_URL: **339 passed in 4.41s**. Used a new
+  disposable PostgreSQL 16 container and a non-superuser database-owner role.
+  Tests include cross-process cloud sessions, accounts, reviews, reports, admin
+  writes, non-admin refusal, seed replay and the upstream picker changes.
+- Node syntax checks passed for account.js and map.js; git diff --check passed.
+  A Node VM account-rendering harness passed guest, hosted member, admin, local
+  member and failed-fetch management visibility checks. No browser visual check
+  was performed for this merge.
+- Read-only requests to the existing Vercel site's map/bootstrap and auth/me
+  both returned HTTP 503 before this update was pushed. Online database
+  configuration remains a separate setup step; no production data was changed.
+
+### 2026-12-03 — Neon production and Vercel deployment — actual
+
+- Installed Neon CLI 9.12.4, completed browser authentication, linked the
+  requested project young-pine-69468084 / production, and ran `neon deploy`.
+  Output: `No changes — branch production already matches the policy`; Postgres
+  variables were pulled into ignored .env.local. Used the installed neon and
+  neon-postgres skills; retained psycopg and the existing account implementation.
+- Validated schema/seed on a disposable Neon branch first. Production was empty
+  before setup. `npm run db:setup` reported `Ready: 470 restaurants, 2188 branch
+  menus; database size 12 MB.` Setup prefers the direct URL; app uses pooling.
+- `npm run build` passed: Python function/application compilation, syntax of
+  nine browser JavaScript files, database schema construction and seed checksum.
+- Full pytest against disposable PostgreSQL 16 with a non-superuser database
+  owner: **342 passed in 5.18s**. Includes query-bearing Vercel routes, direct
+  setup URL selection and all cloud integration tests.
+- Three Neon integration cases passed (seed replay, shared session persistence,
+  login throttling). The longer two-process HTTP test hit intermittent HTTP 503
+  and a 30-second timeout over the local-to-Neon connection. It passed on the
+  disposable local database; do not represent the full Neon pytest run as passed.
+- Both local npm start with Neon and the deployed production site passed the
+  full catalog/budget/spin/signup/session/review/logout/login verification.
+  `npm run check:cloud -- https://what-should-we-eat-two.vercel.app` passed every
+  check, including a direct database read of the password hash and review.
+  Each temporary verification account, session and review was removed.
+- Vercel project what-should-we-eat received pooled DATABASE_URL as a Production
+  Secret. Deployment 72yoh8QvZy2JWXpvANXuPhaHj7C1 reached READY and was aliased
+  to https://what-should-we-eat-two.vercel.app. Vercel built Python 3.12.
+- First live deployment exposed a real routing bug: Vercel appends ?path=... to
+  rewritten requests, so exact POST-route comparisons returned 404. Normalizing
+  POST paths and adding regression coverage fixed map/auth/manage/report routes.
+- Initial test harness incorrectly exported cloud variables into unit tests
+  and used libpq connection syntax where the test guard required a URL. Fixed
+  the harness. Its failure diagnostics exposed a database credential; rotated
+  the production role password, refreshed local env and only then configured
+  Vercel. The temporary Neon branch and its credentials were removed afterwards.
+- A rerun after an interrupted admin test initially made a no-op name edit;
+  changed the fixture to a unique name per run so stale-write rejection remains
+  meaningful without weakening the assertion. Initial local port 5174 was busy;
+  used 52731. No other running application was stopped.
+- Deployment dry run inspected 155 source files and excluded dotenv files.
+  Environment precedence and pooled/direct URL selection checks passed.
+- Added blim.in.th to the existing Vercel project. THNIC WHOIS reports ACTIVE,
+  expiry 13 May 2027. Vercel requires ns1.vercel-dns.com and ns2.vercel-dns.com.
+  User reported saving the change in THNIC; DNS delegation/HTTPS were still
+  pending at the last check. The vercel.app URL works while propagation completes.
+
 Remove Settings location expected: no location action inside Settings; remaining controls and My location in the area dropdown work without JavaScript errors; pytest passes.
 
 Remove Settings location actual: browser checks passed at 390px and 1440px for removal, switches, Escape, dropdown GPS retry and area navigation; no page errors. JavaScript syntax and whitespace checks passed. Pytest: 320 passed, 1 failed (`test_logged_in_users_can_use_manage_restaurant`, POST returned 400). The same failure reproduces on unmodified HEAD in a temporary checkout; unrelated to this UI removal.
+
+Sync/deploy expected: both repositories have identical commits; guest management is refused; signed-in members can propose/vote but one user cannot apply changes; five distinct votes apply once; hosted sessions/query routing, map, reviews and settings still work. Validate additive schema before production migration.
+
+Sync/deploy actual (2026-12-03): full suite **343 passed**, including all four hosted integration cases against disposable PostgreSQL. Build and whitespace checks passed. Neon checks covered persistent sessions, throttling, reviews/reports, five distinct votes, duplicate votes and withdrawal. They exposed stale no-op proposals returning 400 instead of 409; the revision check was fixed and retested on Neon and in the full suite. Desktop/mobile browser checks passed for signed-in management, pending proposals, withdrawal and Settings removal. The initial browser harness missed the collapsed coordinate fields; opening them resolved the test timeout. Voting-schema migration passed on a Neon branch and production: all 22 existing tables unchanged, 470 restaurants / 2,188 menus retained. No production restaurant edits were used for verification.

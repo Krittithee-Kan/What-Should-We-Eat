@@ -4,7 +4,7 @@ The database function public.restaurant_change_action counts the votes and
 applies a change with audit.manage_restaurant once enough users agree.
 Values reach SQL only as hex-encoded JSON (see restaurant_admin.json_sql).
 """
-from app.data.restaurant_admin import detail, json_sql, query
+from app.data.restaurant_admin import ConflictError, detail, json_sql, query
 from app.logic.manage import validate
 from app.logic.restaurant_changes import (ACTION_LABELS, VOTES_NEEDED, describe_change,
                                           display_name, result_message)
@@ -33,6 +33,8 @@ def propose(action, payload, user):
     data = validate(payload, action)
     if action == 'update':
         current = detail(data['id'])
+        if data['revision'] != current['revision']:
+            raise ConflictError('This restaurant changed while you were editing. Reopen Edit to load the latest version.')
         name = display_name(data['name'], data.get('branch_name'))
     elif action == 'add':
         current = None

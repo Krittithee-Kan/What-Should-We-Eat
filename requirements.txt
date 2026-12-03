@@ -1,2 +1,3 @@
 pytest
 tzdata
+psycopg[binary]>=3.2,<4

@@ -1,4 +1,4 @@
-"""Manage Restaurant changes menus directly, so only logged-in users may use it."""
+"""Signed-in users can propose restaurant changes; applying them requires votes."""
 import json
 import threading
 from http.client import HTTPConnection
@@ -14,7 +14,7 @@ from app.auth.sessions import COOKIE_NAME
 def server(monkeypatch):
     calls = []
     monkeypatch.setattr(web.restaurant_admin, "bootstrap", lambda search, deleted: calls.append("bootstrap") or {"restaurants": []})
-    monkeypatch.setattr(web.restaurant_admin, "mutate", lambda action, payload: calls.append(action) or {"name": "Shop"})
+    monkeypatch.setattr(web.restaurant_changes, "propose", lambda action, payload, user: calls.append((action, user["id"])) or {"applied": False})
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), web.WebHandler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -50,12 +50,54 @@ def test_guests_cannot_open_or_change_restaurants(server):
     assert calls == []
 
 
-def test_logged_in_users_can_use_manage_restaurant(server):
+@pytest.mark.parametrize("query", ["", "?path=manage%2Frestaurants%2Fadd"])
+def test_logged_in_users_can_use_manage_restaurant(server, query):
     port, calls = server
     token = web._sessions.create({"id": 1, "username": "krit"})
     try:
         assert request(port, "GET", "/api/manage/bootstrap", cookie=token)[0] == 200
-        assert request(port, "POST", "/api/manage/restaurants/add", cookie=token, body={"name": "Shop"})[0] == 200
-        assert calls == ["bootstrap", "add"]
+        assert request(port, "POST", "/api/manage/restaurants/add" + query, cookie=token, body={"name": "Shop"})[0] == 200
+        assert calls == ["bootstrap", ("add", 1)]
     finally:
         web._sessions.delete(token)
+
+
+@pytest.mark.parametrize("hosted,user,expected", [
+    (False, None, False),
+    (False, {"username": "member"}, True),
+    (True, None, False),
+    (True, {"username": "member"}, True),
+    (True, {"username": "owner"}, True),
+])
+def test_management_capability_requires_login_in_both_modes(monkeypatch, hosted, user, expected):
+    from types import SimpleNamespace
+    monkeypatch.setattr(web, "_hosted_database", lambda: hosted)
+    monkeypatch.setenv("ADMIN_USERNAMES", "owner")
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: user))
+    monkeypatch.setattr(web, "_accounts", lambda: SimpleNamespace(repository=SimpleNamespace(persistent=hosted)))
+    assert web._me_response("session")["can_manage"] is expected
+
+
+def test_manage_login_returns_service_unavailable_when_sessions_fail(server, monkeypatch):
+    from types import SimpleNamespace
+    def unavailable(token):
+        raise OSError("database unavailable")
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=unavailable))
+    port, calls = server
+    status, answer = request(port, "GET", "/api/manage/bootstrap")
+    assert status == 503 and answer["error"] == "Accounts are unavailable right now."
+    assert calls == []
+
+
+def test_vercel_query_parameters_preserve_map_and_auth_post_routes(server, monkeypatch):
+    from types import SimpleNamespace
+    from app.auth.accounts import AccountService
+    from app.auth.memory_users import MemoryUserRepository
+    port, _ = server
+    monkeypatch.setattr(web, "map_service", lambda: SimpleNamespace(matches=lambda payload: {"received": payload}))
+    accounts = AccountService(MemoryUserRepository())
+    monkeypatch.setattr(web, "_accounts", lambda: accounts)
+    status, body = request(port, "POST", "/api/map/matches?path=map%2Fmatches", body={"max_price": 100})
+    assert status == 200 and body == {"received": {"max_price": 100}}
+    status, body = request(port, "POST", "/api/auth/login?path=auth%2Flogin", body={"username": "missing_user", "password": "wrong_password"})
+    assert status == 401  # Correct auth route, not a routing 404.

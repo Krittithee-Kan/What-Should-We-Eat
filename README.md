@@ -13,11 +13,10 @@
 - Existing picker behaviour rules:
   - Each restaurant has a menu of at least one dish. Price, cuisine and category belong to each dish, not to the restaurant.
   - Price = the price of that dish for one person, in whole baht.
-  - Price range uses optional inclusive minimum and maximum dish prices.
-    Leave both blank for all prices, or enter just one bound. Values must be
-    non-negative; when both are entered, maximum must be greater than minimum.
-    Matches update as you type. Invalid ranges show an inline error and disable
-    Spin my matches. Reset clears both fields.
+  - Max budget sets an optional inclusive maximum dish price. For example,
+    60 includes dishes priced at 60 baht or less. Leave it blank for all prices.
+    Values must be non-negative. Matches update as you type. Invalid budgets
+    show an inline error and disable Spin my matches. Reset clears the budget.
   - Cuisine and category are chosen from fixed lists in `app/constants.py`. Each dish has exactly one cuisine and one category.
   - A restaurant matches only if at least one single dish passes all chosen filters by itself.
   - If nothing matches, the app says so and does not pick anything. It never drops a filter to force a result.
@@ -36,10 +35,60 @@
   animation. JavaScript does not reimplement application rules.
 
 ## Setup, run and test
-Use Python 3.12 and install the test dependencies in a virtual environment.
+For Vercel with an online PostgreSQL database, follow
+[the deployment guide](docs/VERCEL.md). The local setup below remains available.
+
+### macOS and Linux
+
+Use Python 3.12 and install the test dependencies in a virtual environment:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+To try the map and wheel with the bundled demo catalog (no Docker required):
+
+```sh
+MAP_DATA_PATH=data/map_demo.json python -m app.web
+```
+
+For the database-backed app, start Docker Desktop, then run:
+
+```sh
+python database/manage.py start
+python -m app.web
+```
+
+Open `http://localhost:5173`. Without `MAP_DATA_PATH`, the app reads PostgreSQL.
+A new database starts empty. Import the shared **470 restaurants / 2,188 branch
+menus** using [the bundled seed instructions](database/seed/README.md); no external
+release is needed for this snapshot. Credentials, backups and raw source archives
+remain local. For a separate evidence release, import its accepted base catalog with:
+
+```sh
+python database/manage.py import --release /path/to/next-release
+```
+
+Later ZIP, collection and area imports are separate steps described in
+[database setup](database/README.md). The base import alone does not reproduce
+the expanded local catalog. Stop the server before switching catalog modes.
+Run `pytest` for the test suite; tests do not require the real database.
+The HTTP server uses the Python standard library; hosted PostgreSQL access uses psycopg. The older
+`app/sample/restaurants.py` fixture is used by legacy picker tests, not the map.
+
+Manage Restaurant edits names, coordinates, area assignments and branch menus.
+Unknown prices may be left blank. Deletion hides the restaurant while retaining
+its data and edit history. Use **Restore data** in Manage Restaurant to restore
+a restaurant deleted through this editor, including its saved menus.
+Existing installations should run
+`python database/manage.py start` once to install the management schema.
+Management is unavailable when using a file/demo catalog.
 
 ### Windows PowerShell
 
+Use Python 3.12 and install the test dependencies in a virtual environment.
 Run from the repository root. Create the Python 3.12 environment with `py`,
 then install the requirements into it:
 
@@ -102,54 +151,6 @@ the app, then stop PostgreSQL while keeping its data:
 ```
 
 Do not use `docker compose down -v`; it deletes the database volume.
-
-### macOS and Linux
-
-Use Python 3.12 and install the test dependencies in a virtual environment:
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-To try the map and wheel with the bundled demo catalog (no Docker required):
-
-```sh
-MAP_DATA_PATH=data/map_demo.json python -m app.web
-```
-
-For the database-backed app, start Docker Desktop, then run:
-
-```sh
-python database/manage.py start
-python -m app.web
-```
-
-Open `http://localhost:5173`. Without `MAP_DATA_PATH`, the app reads PostgreSQL.
-A new database starts empty. Import the shared **470 restaurants / 2,188 branch
-menus** using [the bundled seed instructions](database/seed/README.md); no external
-release is needed for this snapshot. Credentials, backups and raw source archives
-remain local. For a separate evidence release, import its accepted base catalog with:
-
-```sh
-python database/manage.py import --release /path/to/next-release
-```
-
-Later ZIP, collection and area imports are separate steps described in
-[database setup](database/README.md). The base import alone does not reproduce
-the expanded local catalog. Stop the server before switching catalog modes.
-Run `pytest` for the test suite; tests do not require the real database.
-The web server uses only the Python standard library. The older
-`app/sample/restaurants.py` fixture is used by legacy picker tests, not the map.
-
-Manage Restaurant edits names, coordinates, area assignments and branch menus.
-Unknown prices may be left blank. Deletion hides the restaurant while retaining
-its data and edit history. Use **Restore data** in Manage Restaurant to restore
-a restaurant deleted through this editor, including its saved menus.
-Existing installations should run
-`python database/manage.py start` once to install the management schema.
-Management is unavailable when using a file/demo catalog.
 
 ## Reused work and limitations
 - Libraries, starter templates, code and assets: pytest (testing), Python's

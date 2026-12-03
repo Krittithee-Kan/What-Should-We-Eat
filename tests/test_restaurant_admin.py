@@ -112,3 +112,17 @@ def test_restore_list_excludes_source_withdrawals(monkeypatch):
     monkeypatch.setattr(admin,'query',query)
     admin.bootstrap(deleted=True)
     assert 'NOT r.active' in calls[0] and "e.action='delete'" in calls[0]
+
+
+def test_stale_proposal_is_rejected_before_no_change_comparison(monkeypatch):
+    from app.data import restaurant_changes
+    from app.logic.restaurant_changes import NothingChangedError
+    current = dict(form(), id='existing', revision='current')
+    monkeypatch.setattr(restaurant_changes, 'detail', lambda rid: current)
+    def no_write(*args):
+        raise AssertionError('Invalid proposals must never reach SQL')
+    monkeypatch.setattr(restaurant_changes, 'query', no_write)
+    with pytest.raises(admin.ConflictError, match='changed while you were editing'):
+        restaurant_changes.propose('update', dict(current, revision='stale'), {'id': 1})
+    with pytest.raises(NothingChangedError):
+        restaurant_changes.propose('update', current, {'id': 1})
