@@ -37,7 +37,43 @@ function syncSpinny() {
   setSpinny(state.spinning ? 'dizzy' : state.meal ? 'celebrate' : !state.data ? 'default' :
     !state.filterValid ? 'thinking-full' : !state.dishCount ? 'no-results' : 'hungry');
 }
-function message(text) { $('map-notice').textContent = text; $('map-notice').hidden = !text; }
+function message(text, collapsible = false) {
+  const notice = $('map-notice');
+  notice.classList.remove('can-collapse', 'collapsed');
+  notice.hidden = !text;
+  if (!text) {
+    notice.replaceChildren();
+    return;
+  }
+  if (!collapsible) {
+    notice.textContent = text;
+    return;
+  }
+
+  const copy = document.createElement('span');
+  copy.id = 'map-notice-copy';
+  copy.className = 'map-notice-copy';
+  copy.textContent = text;
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'map-notice-toggle';
+  toggle.textContent = '-';
+  toggle.setAttribute('aria-label', 'Minimize location permission message');
+  toggle.setAttribute('aria-expanded', 'true');
+  toggle.setAttribute('aria-controls', copy.id);
+  toggle.addEventListener('click', () => {
+    const collapsed = notice.classList.toggle('collapsed');
+    toggle.textContent = collapsed ? '+' : '-';
+    toggle.setAttribute('aria-label', collapsed
+      ? 'Expand location permission message'
+      : 'Minimize location permission message');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+
+  notice.replaceChildren(toggle, copy);
+  notice.classList.add('can-collapse');
+}
 function cancel(key) { state.controllers[key]?.abort(); delete state.controllers[key]; }
 async function api(path, body, key) {
   cancel(key); const controller = new AbortController(); state.controllers[key] = controller;
@@ -346,7 +382,12 @@ function locate() {
     setLocation({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});
   },error=>{
     if(version!==state.locationVersion)return;
-    setLocationBusy(false);message(error.code===1?'Location permission denied. Allow location for this site in your browser settings, then choose My location in the area menu. You can still spin.':'Could not find your location. Try My location in the area menu again.');
+    setLocationBusy(false);
+    const denied = error.code === 1;
+    message(denied
+      ? 'Location permission denied. Allow location for this site in your browser settings, then choose My location in the area menu. You can still spin.'
+      : 'Could not find your location. Try My location in the area menu again.',
+    denied);
   },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
 function toggleSheet(){const collapsed=$('detail').classList.toggle('collapsed');$('sheet-expand').setAttribute('aria-expanded',String(!collapsed));}
