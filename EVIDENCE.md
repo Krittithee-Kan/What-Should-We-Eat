@@ -86,3 +86,24 @@ Only one management trigger exists, inside Settings. It opens the existing datab
 - Invoked the generated Vercel runtime locally against the disposable database: `/api/map/bootstrap` and `/api/auth/me` returned HTTP 200, with catalog count 470. Used the local native psycopg installation for this macOS runtime check; the generated deployment bundle contains Linux binaries.
 - `node --check web/account.js` and `git diff --check` passed.
 - No Neon database or Vercel project was provisioned and no deployment was initiated. A live provider deployment still requires the user to initialize their online database, set `DATABASE_URL` and deploy. `docs/VERCEL.md` gives those steps.
+
+### 2026-12-03 — Upstream sync into blimmy/main — actual
+
+- Merged upstream commits 8fbb862, 1d56143 and d4bee1a: nearest-branch
+  selection, unique restaurant/dish totals, unpriced dishes without a budget,
+  and authenticated restaurant management.
+- Resolved app/web.py conflict by retaining hosted administrator/origin checks
+  alongside upstream login enforcement. Reconciled account.js so signed-in
+  non-admin users cannot see the hosted editor; local guests have no management
+  capability. Session-store failures return HTTP 503.
+- Full pytest with WSWE_TEST_DATABASE_URL: **339 passed in 4.41s**. Used a new
+  disposable PostgreSQL 16 container and a non-superuser database-owner role.
+  Tests include cross-process cloud sessions, accounts, reviews, reports, admin
+  writes, non-admin refusal, seed replay and the upstream picker changes.
+- Node syntax checks passed for account.js and map.js; git diff --check passed.
+  A Node VM account-rendering harness passed guest, hosted member, admin, local
+  member and failed-fetch management visibility checks. No browser visual check
+  was performed for this merge.
+- Read-only requests to the existing Vercel site's map/bootstrap and auth/me
+  both returned HTTP 503 before this update was pushed. Online database
+  configuration remains a separate setup step; no production data was changed.

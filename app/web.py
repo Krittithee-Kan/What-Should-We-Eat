@@ -149,7 +149,7 @@ def _me_response(token):
     return {
         "user": user,
         "accounts_saved": _accounts().repository.persistent,
-        "can_manage": _is_admin(user) if _hosted_database() else True,
+        "can_manage": _is_admin(user) if _hosted_database() else bool(user),
     }
 
 
@@ -218,6 +218,17 @@ class WebHandler(SimpleHTTPRequestHandler):
         origin = self.headers.get('Origin')
         return (self.headers.get('Sec-Fetch-Site') != 'cross-site'
                 and (not origin or origin == scheme + '://' + self.headers.get('Host', '')))
+
+    def _require_login_for_manage(self):
+        """Only logged-in users may change restaurants and menus directly; guests get 401."""
+        try:
+            if _sessions.get(self._session_token()):
+                return True
+        except OSError:
+            self._send_json(503, {"error": "Accounts are unavailable right now."})
+            return False
+        self._send_json(401, {"error": "Please log in to manage restaurants."})
+        return False
 
     def _handle_auth_post(self):
         try:
@@ -329,6 +340,8 @@ class WebHandler(SimpleHTTPRequestHandler):
             if not self._can_manage():
                 self._send_json(403, {'error': 'Restaurant management requires an administrator account.'})
                 return
+            if not self._require_login_for_manage():
+                return
             try:
                 if url.path == '/api/manage/bootstrap':
                     query = parse_qs(url.query)
@@ -414,6 +427,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                 if (self.headers.get_content_type() != 'application/json'
                         or not self._can_manage() or not self._same_origin()):
                     self._send_json(403, {'error': 'Use the restaurant editor on this site.'})
+                    return
+                if not self._require_login_for_manage():
                     return
                 if not 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000:
                     self._send_json(413, {'error': 'Restaurant data is too large or missing.'})

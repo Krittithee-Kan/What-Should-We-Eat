@@ -62,6 +62,8 @@ def format_price_range(minimum, maximum):
 
 def format_price(price):
     """Format a whole-baht menu price for display."""
+    if price is None:
+        return "Price not listed"
     return f"฿{int(price):,}"
 
 

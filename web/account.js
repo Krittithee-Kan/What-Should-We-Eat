@@ -54,9 +54,11 @@
     location.replace("/login.html");
   });
 
-  function render(user) {
+  function render(user, canManage = false) {
     box.replaceChildren();
     logoutRow.hidden = !user;
+    // The server requires login locally and administrator access when hosted.
+    manageButton.hidden = !user || !canManage;
     const name = document.createElement("span");
     name.className = "account-name";
     if (user) {
@@ -78,12 +80,11 @@
   fetch("/api/auth/me", { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : { user: null, unavailable: true }))
     .then((body) => {
-      manageButton.hidden = !body.can_manage;
       if (!body.user && !body.unavailable && !isGuest()) {
         location.replace("/login.html");
         return;
       }
-      render(body.user);
+      render(body.user, body.can_manage);
     })
     .catch(() => render(null));
 })();

@@ -237,3 +237,14 @@ Move the existing Manage Restaurant trigger beneath Use my location in Settings,
 ## 2026-12-03 — Prepare personal repository for Vercel
 
 User selected a production deployment and authorized psycopg. Add a Vercel HTTP entrypoint, direct PostgreSQL transport, database-backed sessions and login throttling, and authenticated cloud restaurant management. Preserve Docker/local workflows and existing filter/pick rules. Provide an idempotent, manually run cloud schema/seed setup and deployment instructions. Validate against an isolated temporary PostgreSQL database, run the existing suite and new cloud integration checks, and push only to blimmy/What-Should-We-Eat. The user performs deployment; no hosting resources are provisioned.
+
+## 2026-12-03 — Sync upstream into personal repository
+
+Merge upstream main through d4bee1a (three commits) into blimmy/main, preserving
+the Vercel entrypoint, hosted PostgreSQL transport, persistent sessions and admin
+authorization. Resolve the HTTP login-check conflict by retaining both local
+login requirements and hosted administrator checks. Reconcile management button
+visibility with the server capability so a signed-in non-admin is not shown the
+cloud editor. Run pytest including existing disposable-database integration
+checks, JavaScript syntax checks and account visibility checks; record observed
+results and push only to blimmy/What-Should-We-Eat.

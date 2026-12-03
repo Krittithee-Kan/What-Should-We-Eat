@@ -219,8 +219,8 @@ def test_wheel_filters_apply_to_the_same_dish(tmp_path, monkeypatch):
 
 
 def test_wheel_uniform_dishes_surprise_uniform_restaurants(tmp_path, monkeypatch):
-    rows=[restaurant('a',menu_items=[{'display_name':'One','price_thb':40}]),
-          restaurant('b',menu_items=[{'display_name':str(i),'price_thb':50+i} for i in range(3)]),
+    rows=[restaurant('a',display_name='Shop A',menu_items=[{'display_name':'One','price_thb':40}]),
+          restaurant('b',display_name='Shop B',menu_items=[{'display_name':str(i),'price_thb':50+i} for i in range(3)]),
           restaurant('closed',business_status='permanently_closed'),restaurant('no-menu',menu_items=[])]
     s=MapService(catalog(tmp_path,rows))
     monkeypatch.setattr('app.map.service.random.random',lambda:.4)
@@ -232,9 +232,23 @@ def test_wheel_uniform_dishes_surprise_uniform_restaurants(tmp_path, monkeypatch
     assert result['selected']['dish_name']=='One'
 
 
-def test_wheel_does_not_invent_menu_or_unknown_prices(tmp_path):
-    s=MapService(catalog(tmp_path,[restaurant(menu_items=[{'display_name':'No price','price_thb':None}])]))
-    assert len(s.matches({})['restaurants'])==1
+def test_dishes_without_a_price_join_the_wheel_only_without_a_budget(tmp_path):
+    s=MapService(catalog(tmp_path,[restaurant(menu_items=[{'display_name':'No price','price_thb':None},
+        {'display_name':'From price','price_thb':59,'price_type':'starting_at'}])]))
+    assert s.matches({})['dish_count']==2
+    names={s.spin({})['selected']['dish_name'] for _ in range(40)}
+    assert names=={'No price','From price'}
+    labels={s.surprise({})['selected']['price_label'] for _ in range(40)}
+    assert labels=={'Price not listed','From ฿59'}
+    assert s.spin({})['selected']['detail'].endswith(('Price not listed','From ฿59'))
+    # With a budget nobody can tell if these fit, so the wheel has nothing.
+    for budget in ({'max_price':100}, {'min_price':0}, {'min_price':10,'max_price':80}):
+        assert s.matches(budget)['dish_count']==0
+        assert s.spin(budget)['selected'] is None
+
+
+def test_wheel_still_does_not_invent_a_menu(tmp_path):
+    s=MapService(catalog(tmp_path,[restaurant(menu_items=[])]))
     assert s.matches({})['dish_count']==0
     assert s.spin({})['selected'] is None
     assert s.surprise({})['selected'] is None
@@ -297,3 +311,59 @@ def test_google_handoff_does_not_force_a_travel_mode(tmp_path):
     assert query=={'api':['1'],'destination':[f'{CENTER[0]},{CENTER[1]}']}
     assert 'speeds_kmh' not in s.bootstrap()
     assert not hasattr(s,'route')
+
+
+def chain_rows():
+    # Three Yoguruto branches about 0.5, 2 and 4 km north of campus, plus one other shop.
+    def branch(rid, km, name='Yoguruto', **values):
+        return restaurant(rid, display_name=name, latitude=CENTER[0] + km / 111.2, **values)
+    return [branch('yog-far', 4), branch('yog-near', 0.5, name='  yoguruto '), branch('yog-mid', 2),
+            branch('other', 3, name='Other Shop')]
+
+
+def test_wheel_uses_only_the_nearest_branch_of_a_chain(tmp_path, monkeypatch):
+    s = MapService(catalog(tmp_path, chain_rows()))
+    picked = set()
+    for number in (0, .2, .4, .6, .8, .99):
+        monkeypatch.setattr('app.map.service.random.random', lambda: number)
+        result = s.spin({})
+        assert result['candidate_count'] == 4  # 2 dishes x (nearest Yoguruto + Other Shop)
+        picked.add(result['selected']['restaurant_id'])
+    assert picked == {'yog-near', 'other'}
+    assert s.matches({})['dish_count'] == 4
+    assert len(s.matches({})['restaurants']) == 4  # the map and list still show every branch
+
+
+def test_nearest_branch_follows_the_users_location(tmp_path, monkeypatch):
+    s = MapService(catalog(tmp_path, chain_rows()))
+    monkeypatch.setattr('app.map.service.random.random', lambda: 0)
+    monkeypatch.setattr('app.map.service.random.choice', lambda items: items[0])
+    near_far_branch = {'origin': {'latitude': CENTER[0] + 4 / 111.2, 'longitude': CENTER[1]}}
+    assert s.spin(near_far_branch)['selected']['restaurant_id'] == 'yog-far'
+    assert s.surprise(near_far_branch)['selected']['restaurant_id'] == 'yog-far'
+    assert s.pick(near_far_branch)['restaurant']['id'] == 'yog-far'
+    assert s.surprise({})['selected']['restaurant_id'] == 'yog-near'
+
+
+def test_a_closer_branch_without_matching_dishes_is_skipped(tmp_path, monkeypatch):
+    rows = chain_rows()
+    rows[1]['menu_items'] = [{'menu_item_id': 'tea', 'display_name': 'Tea', 'price_thb': 20}]
+    s = MapService(catalog(tmp_path, rows))
+    monkeypatch.setattr('app.map.service.random.random', lambda: 0)
+    result = s.spin({'min_price': 50, 'max_price': 70})
+    assert result['selected']['restaurant_id'] == 'yog-mid'
+    assert result['candidate_count'] == 2
+
+
+def test_totals_count_each_chain_and_each_dish_once(tmp_path):
+    # Three Yoguruto branches sell the same Noodles and Tea; one also sells a large Tea.
+    rows = chain_rows()
+    rows[2]['menu_items'] = rows[2]['menu_items'] + [
+        {'menu_item_id': 'yog-mid-3', 'display_name': 'Tea', 'variant': 'large', 'price_thb': 30}]
+    s = MapService(catalog(tmp_path, rows))
+    totals = s.bootstrap()
+    assert (totals['count'], totals['menu_count']) == (4, 9)
+    assert totals['unique_restaurant_count'] == 2  # Yoguruto and Other Shop
+    assert totals['unique_menu_count'] == 5  # Yoguruto: Noodles, Tea, Tea (large); Other Shop: Noodles, Tea
+    result = s.matches({})
+    assert (len(result['restaurants']), result['restaurant_count']) == (4, 2)

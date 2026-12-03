@@ -134,6 +134,14 @@ def test_http_auth_reviews_reports_and_admin_across_processes(servers):
     status, _, me = request(second, "/api/auth/me", cookie=cookie)
     assert status == 200 and me["user"]["username"] == admin and me["can_manage"]
     assert request(second, "/api/manage/bootstrap", cookie=cookie)[0] == 200
+    status, member_headers, _ = request(first, "/api/auth/signup", {
+        "username": username(), "password": "test_password_123"})
+    assert status == 200
+    member_cookie = member_headers["Set-Cookie"].split(";", 1)[0]
+    status, _, member = request(second, "/api/auth/me", cookie=member_cookie)
+    assert status == 200 and member["user"] and not member["can_manage"]
+    assert request(second, "/api/manage/bootstrap", cookie=member_cookie)[0] == 403
+    assert request(second, "/api/manage/restaurants/add", {"name": "Forbidden"}, member_cookie)[0] == 403
     restaurant_id = cloud_postgres.query("SELECT min(id) FROM public.restaurants")
     status, _, body = request(first, "/api/reviews/save", {"restaurant_id": restaurant_id, "rating": 4, "comment": "Test ' quote; ทดสอบ"}, cookie)
     assert status == 200, body
