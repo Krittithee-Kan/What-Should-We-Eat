@@ -50,7 +50,16 @@ Updated: 2026-12-02. Current results only.
 
 ## Team and AI use
 - Member contributions: Krittithee Kanjanapinchote, Siriphanaphon Sirikun and
-  Napat Oonsamatham — pending.
+   — pending.
+
+### Napat Oonsamatham
+- My technical contribution: I tested filter, pick, validate, and storage features. I implemented and tested 6 more verifiable restaurants with a new "Italian" cuisine, making sure that the addition does not interfere the previous tests. And debugged the filter hover highlight and UI cluster issue on mobile.
+- References: `tests/``test_filter.py`,`test_pick.py`,`test_validate.py`,`test_storage.py`,`test_sample_restaurants.py` (only on dataset check). `7d0144b` and `8783ec0` for UI debugs.
+- What I inspected: I reviewed part of my tests and AI suggested tests to observe if there were differences to what I expected before testing and checked if the tests cover enough cases. I tested UI on mobile manually and found 2 minor issues.
+- My decision and reason: I accepted the tests because I manually checked them to see if the tests made sense and answered the cases. Some were different than what I thought of, but ultimately the same tests I've had/expected. I accepted the UI debugs because I tested them with bundled demo catalog locally and it seemed fixed.
+- Supporting evidence: `uv run --with pytest pytest -q` passed and I checked that the tests covered enough important cases. UI debugs were tested using local bundled demo catalog.
+
+## AI use
 - Codex and GitHub Copilot assisted implementation, UI review and test work.
 
 ### Italian menu fill 07 expected checks
