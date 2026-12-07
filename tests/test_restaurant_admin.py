@@ -114,6 +114,19 @@ def test_restore_list_excludes_source_withdrawals(monkeypatch):
     assert 'NOT r.active' in calls[0] and "e.action='delete'" in calls[0]
 
 
+def test_bootstrap_includes_pending_proposal_state(monkeypatch):
+    calls=[]
+    result={'restaurants':[{'id':'slowbar','has_pending_proposal':True}]}
+    monkeypatch.setattr(admin,'query',lambda sql:calls.append(sql) or result)
+
+    response=admin.bootstrap('1980 Slowbar Coffee')
+
+    assert response['restaurants'][0]['has_pending_proposal'] is True
+    assert 'restaurant_change_proposals' in calls[0]
+    assert "p.status='pending'" in calls[0]
+    assert "'has_pending_proposal', has_pending_proposal" in calls[0]
+
+
 def test_stale_proposal_is_rejected_before_no_change_comparison(monkeypatch):
     from app.data import restaurant_changes
     from app.logic.restaurant_changes import NothingChangedError
