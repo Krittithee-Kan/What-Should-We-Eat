@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS public.restaurant_change_proposals (
 );
 CREATE INDEX IF NOT EXISTS restaurant_change_proposals_status_idx
   ON public.restaurant_change_proposals (status, created_at);
+CREATE INDEX IF NOT EXISTS restaurant_change_proposals_pending_restaurant_idx
+  ON public.restaurant_change_proposals (restaurant_id) WHERE status = 'pending';
 
 CREATE TABLE IF NOT EXISTS public.restaurant_change_votes (
   proposal_id bigint NOT NULL REFERENCES public.restaurant_change_proposals(id) ON DELETE CASCADE,
@@ -117,6 +119,16 @@ BEGIN
   END IF;
   IF change_action NOT IN ('add', 'update', 'delete', 'restore') THEN
     RETURN jsonb_build_object('status', 400, 'error', 'Unknown restaurant action.');
+  END IF;
+  IF change_action <> 'add' THEN
+    -- Serialize proposals for the same restaurant so concurrent requests cannot
+    -- both pass the pending-proposal check.
+    PERFORM pg_advisory_xact_lock(hashtext(rid));
+    IF EXISTS (SELECT 1 FROM public.restaurant_change_proposals
+               WHERE restaurant_id = rid AND status = 'pending') THEN
+      RETURN jsonb_build_object('status', 409,
+        'error', 'There''s an ongoing vote for this restaurant. Resolve it first before making another proposal, or wait until the request expires.');
+    END IF;
   END IF;
   IF (SELECT count(*) FROM public.restaurant_change_proposals WHERE created_by = uid AND status = 'pending') >= 20 THEN
     RETURN jsonb_build_object('status', 429, 'error', 'You have 20 changes waiting for votes. Wait until some finish.');
