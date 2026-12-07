@@ -436,6 +436,40 @@ Results:
   changed task files passed; a broader check reported trailing whitespace in
   the existing modified `PLAN.md`, which was not changed for this task.
 
+### 12. Seven-day proposal expiry — expected outcomes (7 December)
+
+In the default-state scenario, one user proposes deleting **1980 Slowbar
+Coffee**. Other users' edit/delete actions are blocked while that proposal is
+pending. At the seven-day limit it has 4 of 5 votes, so it expires without
+being applied, leaves the pending list, and appears in result history as
+"not used — 7-day duration limit reached". The restaurant's actions are then
+unblocked. A fifth vote arriving at or after the deadline does not apply the
+proposal.
+
+Proposals already pending when the expiry change is installed receive a fresh
+seven days from migration, even if they were created earlier. Re-running schema
+setup does not extend that grace period. Proposals applied or marked outdated
+before expiry keep their existing results. Expiry processing is safe to repeat;
+an expired proposal cannot receive another vote or be withdrawn as pending.
+
+Results:
+
+- The focused proposal-management tests passed: **55 passed, 8 skipped, 1
+  deselected**. The deselected test fails before reaching task code because the
+  bundled catalog seed does not match its manifest. The eight PostgreSQL
+  integration tests, including the 4/5-vote 1980 Slowbar Coffee expiry and
+  migration-window cases, were skipped because no disposable
+  `WSWE_TEST_DATABASE_URL` was configured; those database outcomes remain
+  unverified.
+- The full suite reported **344 passed, 8 skipped, 2 failed**. The failures were
+  the catalog seed/manifest mismatch above and the existing newest-first review
+  ordering test (`tests/test_reviews.py::test_my_reviews_list_every_restaurant_i_reviewed_newest_first`),
+  which also failed when run by itself. Neither failure exercises the expiry
+  changes.
+- `vercel.json` parsed and the daily cron entry was verified; `git diff --check`
+  passed. The application build could not run because npm/Node.js is unavailable.
+  Manual Docker and browser verification was not performed.
+
 ## What the evidence does not establish
 
 - Prices and business status are not confirmed current. Unknown prices stay
