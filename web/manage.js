@@ -1,6 +1,6 @@
 // Presentation only. Python validates input; PostgreSQL owns catalog persistence.
 import { locationPicker } from './location-picker.js?v=1';
-import { changeVotes } from './manage-votes.js?v=1';
+import { changeVotes } from './manage-votes.js?v=3';
 const $ = id => document.getElementById(id);
 const state = { choices: null, editing: null, busy: false, listVersion: 0, searchTimer: null, loadVersion: 0, showDeleted: false };
 let nextTooltipId = 0;
