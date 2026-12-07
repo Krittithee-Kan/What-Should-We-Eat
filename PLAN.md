@@ -20,7 +20,9 @@ a meal. Signed-in users can propose restaurant changes and vote on them.
   uses Neon for the database and Vercel for the website and Python API.
 - Restaurant add/edit/delete/restore actions are proposals. Five distinct
   signed-in users must vote before a change is applied. Deletion hides the
-  restaurant so its saved data can be restored.
+  restaurant so its saved data can be restored. (ADDED Post-presentation: Proposal 
+  is hard limited to 1 per restaurant by blocking further proposal when a proposal has been made. Any current remaining multiple proposals (or unexpected edge cases) keep the
+  current "not used - has changed" behavior. One more feature will be implemented after this).
 
 The sections below explain how we reached this scope. Old desktop, route
 preview, admin-only editing and two-field budget plans have been replaced.
@@ -356,3 +358,12 @@ A completed user walkthrough is not recorded in the current evidence. Record
 a real user's task, feedback and any resulting change when it happens. Update
 member entries with supported work before final submission. Showing the last
 verification date of restaurant/menu data is a proposed next improvement.
+
+## 9. Post-presentation changes and contributions
+
+The main idea is to change "Manage Restaurant" behaviors, so the experience seems more "fair" with customers' ability to
+change the restaurant list by voting. I had an idea of making a detector that auto-discard ongoing votes if something has changed
+and we had another idea of using an admin account for change approval instead, but those don't answer how customers could spam
+and make the voting list messy or taking away customers' autonomy for managing the restaurant list. So I decided to hard limit the proposal feature to one per restaurant, to encourage customers to focus on the ongoing proposals than making a new one while still retaining the freedom to managing the list themselves.
+
+One more feature will be implemented after this
