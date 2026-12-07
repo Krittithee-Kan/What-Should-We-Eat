@@ -20,6 +20,12 @@ def test_cloud_setup_has_no_local_database_or_cluster_role_dependency():
     assert "CREATE OR REPLACE FUNCTION public.restaurant_change_action" in sql
 
 
+def test_change_proposal_guard_serializes_pending_restaurant_proposals():
+    sql = schema_sql()
+    assert "pg_advisory_xact_lock(hashtext(rid))" in sql
+    assert "WHERE restaurant_id = rid AND status = 'pending'" in sql
+
+
 def test_hosted_connection_requires_encryption(monkeypatch):
     calls = []
     monkeypatch.setattr(cloud_postgres.psycopg, "connect", lambda **kw: calls.append(kw))
