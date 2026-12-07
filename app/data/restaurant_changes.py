@@ -59,6 +59,11 @@ def withdraw(change_id, user):
         'user_id': user['id'], 'needed': VOTES_NEEDED, 'change_id': _change_id(change_id)}) + ");"), 'withdraw')
 
 
+def expire():
+    """Expire proposals whose seven-day deadline has passed."""
+    return query("SELECT public.expire_restaurant_changes();")
+
+
 def _change_id(value):
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ValueError('A change is required.')
@@ -67,6 +72,7 @@ def _change_id(value):
 
 def pending(user):
     """Changes waiting for votes, plus the last few that finished, for the Manage dialog."""
+    expire()
     parameter = json_sql({'user_id': user['id']})
     result = query(f"""WITH me AS (SELECT ({parameter}->>'user_id')::bigint AS uid),
     rows AS (
@@ -77,13 +83,15 @@ def pending(user):
     SELECT jsonb_build_object(
       'pending', coalesce((SELECT jsonb_agg(jsonb_build_object(
           'id', id, 'restaurant_id', restaurant_id, 'restaurant_name', restaurant_name, 'action', action,
-          'summary', summary, 'votes', votes, 'voted', voted, 'created_at', created_at)
+          'summary', summary, 'votes', votes, 'voted', voted, 'created_at', created_at,
+          'expires_at', expires_at)
           ORDER BY created_at) FROM rows WHERE status = 'pending'), '[]'::jsonb),
       'recent', coalesce((SELECT jsonb_agg(x ORDER BY x->>'closed_at' DESC) FROM (
           SELECT jsonb_build_object('id', id, 'restaurant_name', restaurant_name, 'action', action,
             'status', status, 'result', result, 'closed_at', closed_at) AS x
           FROM rows WHERE status <> 'pending' AND closed_at > now() - interval '3 days'
-          ORDER BY closed_at DESC LIMIT 5) recent), '[]'::jsonb));""")
+          ORDER BY closed_at DESC LIMIT 5) recent), '[]'::jsonb),
+      'server_now', clock_timestamp());""")
     result['needed'] = VOTES_NEEDED
     for change in result['pending']:
         change['action_label'] = ACTION_LABELS[change['action']]
