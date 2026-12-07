@@ -71,6 +71,7 @@ Under **Environment Variables**, add:
 | Key | Value | Environment |
 | --- | --- | --- |
 | `DATABASE_URL` | The PostgreSQL connection string from Neon with pooling **on** | Production |
+| `CRON_SECRET` | A long, randomly generated secret used to authorize proposal expiry | Production |
 
 Copy only the URL, without `psql`, quotes, or backticks. Keep it marked sensitive.
 Leave `MAP_DATA_PATH` unset: it selects a file/demo catalog and disables database
@@ -91,8 +92,18 @@ longer used. Existing accounts and sessions remain valid.
 
 For installations created before voting, apply `database/change_schema.sql`
 using the direct database-owner connection before deploying this version. It
-adds proposal/vote tables and functions without changing catalog or account rows.
-Fresh `database/cloud_setup.py` runs include this schema automatically.
+adds proposal/vote tables and functions, and gives already-pending proposals a
+fresh seven-day expiry window without changing catalog or account rows. Repeating
+schema setup does not extend that window. Fresh `database/cloud_setup.py` runs
+include this schema automatically.
+
+Pending proposals expire after seven days. The app checks deadlines while
+loading or acting on proposals, and the local server checks every minute. Vercel
+also runs the authenticated expiry endpoint daily. Vercel Hobby schedules can
+run within the scheduled hour and are limited to once daily, so the endpoint
+keeps inactive deployments tidy while request-time checks enforce the deadline
+when the app is used. Set `CRON_SECRET` in the same Vercel environment as
+`DATABASE_URL`.
 
 ## Verify and troubleshoot
 
