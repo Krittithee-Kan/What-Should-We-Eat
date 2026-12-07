@@ -402,3 +402,23 @@ were skipped because no disposable database was configured for this run.
 This is not a new production or full database-integration check. No application
 code, database or deployment was changed. The documents are left local for
 review, without a commit or push.
+
+## Restaurant proposal limit — expected outcomes
+
+When one user submits a delete proposal for **1980 Slowbar Coffee**, every
+user's refreshed Manage Restaurant list shows that restaurant's Edit and
+Delete actions grayed out. Hover, keyboard focus, click and tap show: "There's
+an ongoing vote for this restaurant. Resolve it first before making another
+proposal, or wait until the request expires." None of those interactions
+performs the blocked action. Deleted restaurants with a pending proposal also
+have Restore blocked.
+
+A second edit, delete or restore request for the same restaurant is rejected by
+the proposal operation, including requests that bypass the browser. A pending
+proposal for a different restaurant does not block its actions. Proposals
+already pending when the rule is installed remain voteable; competing older
+proposals retain the existing behavior where a change that can no longer be
+applied is reported as "not used — the restaurant had changed." A completed
+proposal does not block a new one.
+
+Results: not yet run.
