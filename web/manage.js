@@ -3,6 +3,8 @@ import { locationPicker } from './location-picker.js?v=1';
 import { changeVotes } from './manage-votes.js?v=1';
 const $ = id => document.getElementById(id);
 const state = { choices: null, editing: null, busy: false, listVersion: 0, searchTimer: null, loadVersion: 0, showDeleted: false };
+let nextTooltipId = 0;
+const PROPOSAL_BLOCKED_MESSAGE = "There's an ongoing vote for this restaurant. Resolve it first before making another proposal, or wait until the request expires.";
 const node = (tag, text, className) => {
   const el = document.createElement(tag);
   if(text != null)el.textContent = text;
@@ -100,6 +102,32 @@ function setBusy(busy) {
   $('add-form').setAttribute('aria-busy',String(busy));
   $('manage-dialog').querySelectorAll('button,input,select').forEach(el=>el.disabled=busy);
 }
+function addRestaurantAction(actions, label, className, restaurant, handler) {
+  const wrapper=node('div',null,'restaurant-action');
+  const button=node('button',label,className);button.type='button';button.disabled=state.busy;
+  button.setAttribute('aria-label',`${label} ${restaurant.name}`);
+  if(restaurant.has_pending_proposal){
+    button.classList.add('proposal-blocked');
+    button.setAttribute('aria-disabled','true');
+    const tooltip=node('span',PROPOSAL_BLOCKED_MESSAGE,'proposal-tooltip');
+    tooltip.id=`proposal-blocked-${++nextTooltipId}`;
+    tooltip.setAttribute('role','tooltip');
+    tooltip.hidden=true;
+    button.setAttribute('aria-describedby',tooltip.id);
+    const show=()=>{tooltip.hidden=false;};
+    const hide=()=>{tooltip.hidden=true;};
+    button.addEventListener('pointerenter',show);
+    button.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')hide();});
+    button.addEventListener('focus',show);
+    button.addEventListener('blur',hide);
+    button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();show();});
+    wrapper.append(button,tooltip);
+  }else{
+    button.onclick=()=>handler(button);
+    wrapper.append(button);
+  }
+  actions.append(wrapper);
+}
 async function refreshList() {
   const version=++state.listVersion;
   $('manage-list').setAttribute('aria-busy','true');
@@ -115,14 +143,12 @@ async function refreshList() {
         restaurant.branch_name,`${restaurant.dish_count} menu items`
       ].filter(Boolean).join(' · ')));
       const actions=node('div',null,'restaurant-row-actions');
-      const edit=node('button','Edit','edit-restaurant');edit.type='button';edit.disabled=state.busy;
-      edit.setAttribute('aria-label',`Edit ${restaurant.name}`);edit.onclick=()=>editRestaurant(restaurant.id);
-      const remove=node('button','Delete','delete-restaurant');remove.type='button';remove.disabled=state.busy;
-      remove.setAttribute('aria-label',`Delete ${restaurant.name}`);remove.onclick=()=>deleteRestaurant(restaurant,remove);
       if(state.showDeleted){
-        const restore=node('button','Restore','restore-restaurant');restore.type='button';restore.disabled=state.busy;
-        restore.setAttribute('aria-label',`Restore ${restaurant.name}`);restore.onclick=()=>restoreRestaurant(restaurant);actions.append(restore);
-      }else actions.append(edit,remove);
+        addRestaurantAction(actions,'Restore','restore-restaurant',restaurant,()=>restoreRestaurant(restaurant));
+      }else{
+        addRestaurantAction(actions,'Edit','edit-restaurant',restaurant,()=>editRestaurant(restaurant.id));
+        addRestaurantAction(actions,'Delete','delete-restaurant',restaurant,button=>deleteRestaurant(restaurant,button));
+      }
       item.append(copy,actions);$('manage-list').append(item);
     }
     if(!data.restaurants.length)$('manage-list').append(node('li',$('manage-search').value?'No restaurants match your search.':state.showDeleted?'No deleted restaurants to restore.':'No restaurants yet. Add your first one above.','manage-empty'));
