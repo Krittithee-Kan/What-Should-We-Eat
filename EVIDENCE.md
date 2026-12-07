@@ -58,11 +58,39 @@ show when restaurant and menu data were last checked.
 
 
 ### Napat Oonsamatham
-- My technical contribution: I tested filter, pick, validate, and storage features. I implemented and tested 6 more verifiable restaurants with a new "Italian" cuisine, making sure that the addition does not interfere the previous tests. And debugged the filter hover highlight and UI cluster issue on mobile.
-- References: `tests/``test_filter.py`,`test_pick.py`,`test_validate.py`,`test_storage.py`,`test_sample_restaurants.py` (only on dataset check). `7d0144b` and `8783ec0` for UI debugs.
-- What I inspected: I reviewed part of my tests and AI suggested tests to observe if there were differences to what I expected before testing and checked if the tests cover enough cases. I tested UI on mobile manually and found 2 minor issues.
-- My decision and reason: I accepted the tests because I manually checked them to see if the tests made sense and answered the cases. Some were different than what I thought of, but ultimately the same tests I've had/expected. I accepted the UI debugs because I tested them with bundled demo catalog locally and it seemed fixed.
-- Supporting evidence: `uv run --with pytest pytest -q` passed and I checked that the tests covered enough important cases. UI debugs were tested using local bundled demo catalog.
+- My technical contribution: I tested filter, pick, validate, and storage features. I
+  implemented and tested 6 more verifiable restaurants with a new "Italian"
+  cuisine, making sure that the addition does not interfere with the previous
+  tests. I also debugged the filter hover highlight and UI cluster issue on
+  mobile. For the restaurant proposal limit, I implemented pending-proposal
+  blocking in the database and management list, added the button explanation,
+  and added focused and opt-in integration tests.
+- References: `tests/``test_filter.py`,`test_pick.py`,`test_validate.py`,
+  `test_storage.py`,`test_sample_restaurants.py` (only on dataset check).
+  `7d0144b` and `8783ec0` for UI debugs. Proposal-limit files:
+  `database/change_schema.sql`/`f8c8fa6`, `app/data/restaurant_admin.py`/`6ebb350`, `web/manage.js`/`c81ccba`,
+  `web/manage.css`/`30f5cef`, `tests/test_cloud.py`/`7701004`, `tests/test_cloud_integration.py`/`e1189f4`,
+  and `tests/test_restaurant_admin.py`/`e54cbde`.
+- What I inspected: I reviewed part of my tests and AI suggested tests to
+  observe if there were differences to what I expected before testing and
+  checked if the tests cover enough cases. I tested UI on mobile manually and
+  found 2 minor issues. For the proposal limit, I wrote the post-presentation
+  plan and an expected test result, then reviewed AI decision confirmations with the plan.
+- My decision and reason: I accepted the tests because I manually checked them
+  to see if the tests made sense and answered the cases. Some were different
+  than what I thought of, but ultimately the same tests I've had/expected. I
+  accepted the UI debugs because I tested them with bundled demo catalog locally
+  and it seemed fixed. For the proposal limit, I tested using the local Database-backed app and Docker
+  and found that the actions are blocked only while any
+  proposal is pending, existing competing proposals and their outdated
+  outcome are preserved (block feature also retroactively made the existing proposals pending, blocking new actions, so
+  this is ideal for the next update implementation), and other users' lists are updated on refresh/reopen rather than
+  live-polling.
+- Supporting evidence: `uv run --with pytest pytest -q` passed and I checked
+  that the tests covered enough important cases. UI debugs were tested using
+  local bundled demo catalog. For the proposal limit, the focused pytest run
+  returned **50 passed, 1 deselected**. Targeted
+  `git diff --check` on the changed task files passed.
 
 ## AI use
 
@@ -421,4 +449,21 @@ proposals retain the existing behavior where a change that can no longer be
 applied is reported as "not used — the restaurant had changed." A completed
 proposal does not block a new one.
 
-Results: not yet run.
+Results:
+
+- The focused run
+  `.venv\Scripts\python.exe -m pytest tests\test_restaurant_admin.py tests\test_manage_login.py tests\test_cloud.py -k "not cloud_setup_has_no_local_database_or_cluster_role_dependency" -q`
+  returned **50 passed, 1 deselected**.
+- The full run `.venv\Scripts\python.exe -m pytest -q` returned
+  **339 passed, 5 skipped, 2 failed in 6.54s**. The seed/manifest check
+  failed because `database/seed/catalog.sql` did not match its manifest. The
+  review-order test returned `Baan Khun Mon Noodles` before `Aroi Rim Rang`,
+  opposite its expected order.
+- The opt-in PostgreSQL integration tests, including the new cross-user
+  1980 Slowbar Coffee scenario and legacy competing-proposal test, were skipped
+  because `WSWE_TEST_DATABASE_URL` was not configured. They were added but not
+  executed.
+- JavaScript syntax validation could not run because Node was unavailable. No
+  manual Docker/browser verification was performed. `git diff --check` on the
+  changed task files passed; a broader check reported trailing whitespace in
+  the existing modified `PLAN.md`, which was not changed for this task.
