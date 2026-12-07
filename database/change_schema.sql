@@ -10,16 +10,26 @@ CREATE TABLE IF NOT EXISTS public.restaurant_change_proposals (
   action text NOT NULL CHECK (action IN ('add', 'update', 'delete', 'restore')),
   payload jsonb NOT NULL,
   summary jsonb NOT NULL DEFAULT '[]'::jsonb,
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'applied', 'outdated')),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'applied', 'outdated', 'expired')),
   result text,
   created_by bigint REFERENCES public.app_users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '7 days'),
   closed_at timestamptz
 );
+ALTER TABLE public.restaurant_change_proposals
+  ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + interval '7 days');
+ALTER TABLE public.restaurant_change_proposals
+  DROP CONSTRAINT IF EXISTS restaurant_change_proposals_status_check;
+ALTER TABLE public.restaurant_change_proposals
+  ADD CONSTRAINT restaurant_change_proposals_status_check
+  CHECK (status IN ('pending', 'applied', 'outdated', 'expired'));
 CREATE INDEX IF NOT EXISTS restaurant_change_proposals_status_idx
   ON public.restaurant_change_proposals (status, created_at);
 CREATE INDEX IF NOT EXISTS restaurant_change_proposals_pending_restaurant_idx
   ON public.restaurant_change_proposals (restaurant_id) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS restaurant_change_proposals_pending_expiry_idx
+  ON public.restaurant_change_proposals (expires_at) WHERE status = 'pending';
 
 CREATE TABLE IF NOT EXISTS public.restaurant_change_votes (
   proposal_id bigint NOT NULL REFERENCES public.restaurant_change_proposals(id) ON DELETE CASCADE,
@@ -27,6 +37,20 @@ CREATE TABLE IF NOT EXISTS public.restaurant_change_votes (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (proposal_id, user_id)  -- one vote per user per change
 );
+
+CREATE OR REPLACE FUNCTION public.expire_restaurant_changes()
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public AS $$
+DECLARE
+  expired_count integer;
+BEGIN
+  UPDATE public.restaurant_change_proposals
+    SET status = 'expired', result = '7-day duration limit reached', closed_at = clock_timestamp()
+    WHERE status = 'pending' AND expires_at <= clock_timestamp();
+  GET DIAGNOSTICS expired_count = ROW_COUNT;
+  RETURN expired_count;
+END;
+$$;
 
 -- Adds one vote. When the change reaches the needed number of votes it is applied.
 CREATE OR REPLACE FUNCTION public.restaurant_change_vote(change_id bigint, uid bigint, needed int)
@@ -47,9 +71,28 @@ BEGIN
       'votes', (SELECT count(*) FROM public.restaurant_change_votes WHERE proposal_id = p.id),
       'result', p.result);
   END IF;
+  IF p.expires_at <= clock_timestamp() THEN
+    UPDATE public.restaurant_change_proposals
+      SET status = 'expired', result = '7-day duration limit reached', closed_at = clock_timestamp()
+      WHERE id = p.id;
+    RETURN jsonb_build_object('change_id', p.id, 'state', 'expired', 'needed', needed, 'already_voted', false,
+      'votes', (SELECT count(*) FROM public.restaurant_change_votes WHERE proposal_id = p.id),
+      'result', '7-day duration limit reached');
+  END IF;
   INSERT INTO public.restaurant_change_votes (proposal_id, user_id) VALUES (p.id, uid) ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS added = ROW_COUNT;
   SELECT count(*) INTO votes FROM public.restaurant_change_votes WHERE proposal_id = p.id;
+  IF p.expires_at <= clock_timestamp() THEN
+    IF added > 0 THEN
+      DELETE FROM public.restaurant_change_votes WHERE proposal_id = p.id AND user_id = uid;
+      SELECT count(*) INTO votes FROM public.restaurant_change_votes WHERE proposal_id = p.id;
+    END IF;
+    UPDATE public.restaurant_change_proposals
+      SET status = 'expired', result = '7-day duration limit reached', closed_at = clock_timestamp()
+      WHERE id = p.id;
+    RETURN jsonb_build_object('change_id', p.id, 'state', 'expired', 'votes', votes,
+      'needed', needed, 'already_voted', added = 0, 'result', '7-day duration limit reached');
+  END IF;
   IF votes >= needed THEN
     -- The editor's own function applies it, including its check that the
     -- restaurant did not change after the change was proposed.
@@ -90,6 +133,8 @@ BEGIN
     RETURN jsonb_build_object('status', 401, 'error', 'Please log in to manage restaurants.');
   END IF;
 
+  PERFORM public.expire_restaurant_changes();
+
   IF action = 'vote' THEN
     RETURN public.restaurant_change_vote(target_id, uid, needed);
   END IF;
@@ -101,6 +146,11 @@ BEGIN
       RETURN jsonb_build_object('status', 404, 'error', 'That change no longer exists. Refresh the list.');
     END IF;
     IF p.status <> 'pending' THEN
+      IF p.status = 'expired' THEN
+        SELECT count(*) INTO left_votes FROM public.restaurant_change_votes WHERE proposal_id = p.id;
+        RETURN jsonb_build_object('change_id', p.id, 'state', p.status, 'votes', left_votes,
+          'needed', needed, 'result', p.result);
+      END IF;
       RETURN jsonb_build_object('status', 409, 'error', 'Voting on this change has already finished.');
     END IF;
     -- Only this user's own vote is removed. Everyone else's votes stay as they are.
@@ -152,4 +202,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.restaurant_change_vote(bigint, bigint, int) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.restaurant_change_action(text, jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.expire_restaurant_changes() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.expire_restaurant_changes() TO wswe_app;
 COMMIT;
