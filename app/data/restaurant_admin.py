@@ -63,6 +63,7 @@ def json_sql(payload):
 def bootstrap(search='', deleted=False):
     if not isinstance(search, str) or len(search) > 200 or '\x00' in search:
         raise ValueError('Search must be text up to 200 characters.')
+    query("SELECT public.expire_restaurant_changes();")
     parameter = json_sql({'search': search.strip()})
     condition = "NOT r.active AND EXISTS (SELECT 1 FROM audit.restaurant_edits e WHERE e.restaurant_id=r.id AND e.action='delete')" if deleted else 'r.active'
     result = query(f"""WITH catalog AS (
