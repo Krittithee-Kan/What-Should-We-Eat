@@ -26,6 +26,16 @@ def test_change_proposal_guard_serializes_pending_restaurant_proposals():
     assert "WHERE restaurant_id = rid AND status = 'pending'" in sql
 
 
+def test_change_proposals_have_idempotent_seven_day_expiry():
+    sql = schema_sql()
+    assert "ADD COLUMN IF NOT EXISTS expires_at" in sql
+    assert "expires_at timestamptz NOT NULL DEFAULT (now() + interval '7 days')" in sql
+    assert "WHERE status = 'pending' AND expires_at <= clock_timestamp()" in sql
+    assert "result = '7-day duration limit reached'" in sql
+    assert "status IN ('pending', 'applied', 'outdated', 'expired')" in sql
+    assert sql.count("IF p.expires_at <= clock_timestamp() THEN") == 2
+
+
 def test_hosted_connection_requires_encryption(monkeypatch):
     calls = []
     monkeypatch.setattr(cloud_postgres.psycopg, "connect", lambda **kw: calls.append(kw))
