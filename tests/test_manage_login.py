@@ -23,9 +23,10 @@ def server(monkeypatch):
     httpd.server_close()
 
 
-def request(port, method, path, cookie=None, body=None):
+def request(port, method, path, cookie=None, body=None, extra_headers=None):
     connection = HTTPConnection("127.0.0.1", port, timeout=5)
     headers = {"Host": f"localhost:{port}"}
+    headers.update(extra_headers or {})
     if cookie:
         headers["Cookie"] = f"{COOKIE_NAME}={cookie}"
     data = None
@@ -87,6 +88,22 @@ def test_manage_login_returns_service_unavailable_when_sessions_fail(server, mon
     status, answer = request(port, "GET", "/api/manage/bootstrap")
     assert status == 503 and answer["error"] == "Accounts are unavailable right now."
     assert calls == []
+
+
+def test_proposal_expiry_cron_requires_secret_and_expires(server, monkeypatch):
+    port, _ = server
+    monkeypatch.delenv("CRON_SECRET", raising=False)
+    status, answer = request(port, "GET", "/api/cron/expire-proposals")
+    assert status == 503 and answer["error"] == "Proposal expiry is not configured."
+
+    monkeypatch.setenv("CRON_SECRET", "test-cron-secret")
+    monkeypatch.setattr(web.restaurant_changes, "expire", lambda: 3)
+    status, answer = request(port, "GET", "/api/cron/expire-proposals")
+    assert status == 401 and answer["error"] == "Unauthorized."
+    status, answer = request(
+        port, "GET", "/api/cron/expire-proposals",
+        extra_headers={"Authorization": "Bearer test-cron-secret"})
+    assert status == 200 and answer == {"expired": 3}
 
 
 def test_vercel_query_parameters_preserve_map_and_auth_post_routes(server, monkeypatch):
