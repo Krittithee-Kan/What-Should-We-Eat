@@ -111,6 +111,8 @@ def result_message(result, action):
     state = result.get('state')
     votes = result.get('votes', 0)
     needed = result.get('needed', VOTES_NEEDED)
+    if state == 'expired':
+        return 'not used — 7-day duration limit reached'
     if state == 'removed':
         return 'Your vote was removed. No one else had voted, so the change was closed.'
     if action == 'withdraw':
