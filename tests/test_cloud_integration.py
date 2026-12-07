@@ -166,6 +166,12 @@ def test_http_auth_reviews_reports_and_voting_across_processes(servers):
     assert status == 200, result
     assert result['applied'] is False and result['change']['votes'] == 1
     change_id = result['change']['change_id']
+    legacy_payload = dict(detail, name=changed_name + " competing proposal")
+    legacy_change_id = cloud_postgres.query(
+        "INSERT INTO public.restaurant_change_proposals "
+        "(restaurant_id, restaurant_name, action, payload, summary) "
+        "VALUES (%s, %s, 'update', %s::jsonb, '[]'::jsonb) RETURNING id",
+        (restaurant_id, original_name, json.dumps(legacy_payload)))
     assert request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)[2]['name'] == original_name
     vote_path = "/api/manage/changes/vote"
     status, _, duplicate = request(second, vote_path, {"change_id": change_id}, cookie)
@@ -184,6 +190,11 @@ def test_http_auth_reviews_reports_and_voting_across_processes(servers):
         assert voted['applied'] is (index == 5)
         if index < 5:
             assert request(first, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)[2]['name'] == original_name
+    for voter in cookies:
+        status, _, outdated = request(second, vote_path, {"change_id": legacy_change_id}, voter)
+        assert status == 200 and not outdated['applied']
+    assert outdated['change']['state'] == 'outdated'
+    assert "restaurant had already changed" in outdated['message']
     status, _, updated = request(second, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookie)
     assert status == 200 and updated["name"] == changed_name
     audit_count = cloud_postgres.query("SELECT count(*) FROM audit.restaurant_edits WHERE restaurant_id=%s", (restaurant_id,))
@@ -202,3 +213,52 @@ def test_http_auth_reviews_reports_and_voting_across_processes(servers):
     status, _, me = request(first, "/api/auth/me", cookie=cookie)
     assert status == 200 and me["user"] is None and not me["can_manage"]
     assert request(first, "/api/manage/bootstrap", cookie=cookie)[0] == 401
+
+
+def test_pending_delete_proposal_blocks_all_users_and_duplicate_actions(servers):
+    (first, second), _ = servers
+    restaurant_id = cloud_postgres.query(
+        "SELECT id FROM public.restaurants WHERE name=%s AND active ORDER BY id LIMIT 1",
+        ("1980 Slowbar Coffee",))
+    assert restaurant_id
+    cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE restaurant_id=%s",
+                         (restaurant_id,))
+
+    cookies = []
+    for port in (first, second):
+        status, headers, body = request(port, "/api/auth/signup", {
+            "username": username(), "password": "test_password_123"})
+        assert status == 200, body
+        cookies.append(headers["Set-Cookie"].split(";", 1)[0])
+
+    try:
+        status, _, restaurant = request(
+            first, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookies[0])
+        assert status == 200
+        status, _, proposal = request(first, "/api/manage/restaurants/delete", {
+            "id": restaurant_id, "revision": restaurant["revision"]}, cookies[0])
+        assert status == 200 and not proposal["applied"]
+
+        for port, cookie in zip((first, second), cookies):
+            status, _, data = request(port, "/api/manage/bootstrap", cookie=cookie)
+            assert status == 200
+            row = next(item for item in data["restaurants"] if item["id"] == restaurant_id)
+            assert row["has_pending_proposal"] is True
+
+        message = ("There's an ongoing vote for this restaurant. Resolve it first before making "
+                   "another proposal, or wait until the request expires.")
+        changed = dict(restaurant, name=restaurant["name"] + " proposed edit")
+        for action, payload in (
+            ("update", changed),
+            ("delete", {"id": restaurant_id, "revision": restaurant["revision"]}),
+            ("restore", {"id": restaurant_id, "revision": restaurant["revision"]}),
+        ):
+            status, _, answer = request(second, "/api/manage/restaurants/" + action, payload, cookies[1])
+            assert status == 409 and answer["error"] == message
+
+        assert cloud_postgres.query(
+            "SELECT count(*) FROM public.restaurant_change_proposals "
+            "WHERE restaurant_id=%s AND status='pending'", (restaurant_id,)) == 1
+    finally:
+        cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE restaurant_id=%s",
+                             (restaurant_id,))
