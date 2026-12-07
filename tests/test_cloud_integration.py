@@ -5,6 +5,7 @@ import os
 import secrets
 import subprocess
 import sys
+from datetime import timedelta
 from urllib.parse import urlsplit, urlencode
 
 import pytest
@@ -14,7 +15,7 @@ from app.auth.postgres_attempts import PostgresAttempts
 from app.auth.postgres_sessions import PostgresSessionStore, token_hash
 from app.data import cloud_postgres, postgres_catalog
 from app.data.postgres_users import PostgresUserRepository
-from database.cloud_setup import initialize
+from database.cloud_setup import initialize, schema_sql
 
 URL = os.environ.get("WSWE_TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="No disposable cloud test database configured")
@@ -262,3 +263,160 @@ def test_pending_delete_proposal_blocks_all_users_and_duplicate_actions(servers)
     finally:
         cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE restaurant_id=%s",
                              (restaurant_id,))
+
+
+def test_four_of_five_proposal_expires_and_unblocks_restaurant_actions(servers):
+    (first, second), _ = servers
+    restaurant_id = cloud_postgres.query(
+        "SELECT id FROM public.restaurants WHERE name=%s AND active ORDER BY id LIMIT 1",
+        ("1980 Slowbar Coffee",))
+    assert restaurant_id
+    cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE restaurant_id=%s",
+                         (restaurant_id,))
+
+    names = [username() for _ in range(5)]
+    cookies = []
+    proposal_id = None
+    try:
+        for name in names:
+            status, headers, body = request(first, "/api/auth/signup", {
+                "username": name, "password": "test_password_123"})
+            assert status == 200, body
+            cookies.append(headers["Set-Cookie"].split(";", 1)[0])
+
+        status, _, restaurant = request(
+            first, "/api/manage/restaurant?id=" + restaurant_id, cookie=cookies[0])
+        assert status == 200
+        status, _, proposal = request(first, "/api/manage/restaurants/delete", {
+            "id": restaurant_id, "revision": restaurant["revision"]}, cookies[0])
+        assert status == 200 and not proposal["applied"]
+        proposal_id = proposal["change"]["change_id"]
+
+        for cookie in cookies[1:4]:
+            status, _, voted = request(
+                second, "/api/manage/changes/vote", {"change_id": proposal_id}, cookie)
+            assert status == 200 and voted["change"]["votes"] in (2, 3, 4)
+        assert voted["change"]["votes"] == 4
+
+        cloud_postgres.query(
+            "UPDATE public.restaurant_change_proposals "
+            "SET expires_at=clock_timestamp() - interval '1 second' WHERE id=%s",
+            (proposal_id,))
+        status, _, changes = request(
+            second, "/api/manage/changes", cookie=cookies[4])
+        assert status == 200
+        assert not any(change["id"] == proposal_id for change in changes["pending"])
+        expired = next(change for change in changes["recent"] if change["id"] == proposal_id)
+        assert expired["status"] == "expired"
+        assert expired["result"] == "7-day duration limit reached"
+
+        status, _, catalog = request(
+            first, "/api/manage/bootstrap", cookie=cookies[4])
+        assert status == 200
+        row = next(item for item in catalog["restaurants"] if item["id"] == restaurant_id)
+        assert row["has_pending_proposal"] is False
+
+        status, _, late_vote = request(
+            second, "/api/manage/changes/vote", {"change_id": proposal_id}, cookies[4])
+        assert status == 200 and late_vote["change"]["state"] == "expired"
+        assert late_vote["applied"] is False
+        assert late_vote["message"] == "not used — 7-day duration limit reached"
+
+        status, _, late_withdrawal = request(
+            second, "/api/manage/changes/withdraw", {"change_id": proposal_id}, cookies[1])
+        assert status == 200 and late_withdrawal["change"]["state"] == "expired"
+        assert late_withdrawal["change"]["votes"] == 4
+        assert late_withdrawal["message"] == "not used — 7-day duration limit reached"
+
+        changed = dict(restaurant, name=restaurant["name"] + " after expiry")
+        status, _, replacement = request(
+            second, "/api/manage/restaurants/update", changed, cookies[4])
+        assert status == 200 and not replacement["applied"]
+        assert replacement["change"]["change_id"] != proposal_id
+    finally:
+        cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE restaurant_id=%s",
+                             (restaurant_id,))
+        for name in names:
+            cloud_postgres.query("DELETE FROM public.app_users WHERE username=%s", (name,))
+
+
+def test_expiry_boundary_is_inclusive_and_processing_is_idempotent(cloud):
+    proposal_id = cloud_postgres.query(
+        "INSERT INTO public.restaurant_change_proposals "
+        "(restaurant_id, restaurant_name, action, payload, summary, expires_at) "
+        "VALUES ('expiry-boundary-test', 'Expiry boundary test', 'delete', '{}'::jsonb, "
+        "'[]'::jsonb, clock_timestamp() + interval '1 day') RETURNING id")
+    settled_ids = []
+    try:
+        settled = {}
+        for status in ("applied", "outdated"):
+            settled_ids.append(cloud_postgres.query(
+                "INSERT INTO public.restaurant_change_proposals "
+                "(restaurant_id, restaurant_name, action, payload, summary, status, result, expires_at) "
+                "VALUES (%s, 'Already settled', 'delete', '{}'::jsonb, '[]'::jsonb, %s, "
+                "'existing result', clock_timestamp() - interval '1 day') RETURNING id",
+                ("settled-" + status, status)))
+            settled[settled_ids[-1]] = status
+        assert cloud_postgres.query("SELECT public.expire_restaurant_changes()") == 0
+        assert cloud_postgres.query(
+            "SELECT status FROM public.restaurant_change_proposals WHERE id=%s",
+            (proposal_id,)) == "pending"
+
+        cloud_postgres.query(
+            "UPDATE public.restaurant_change_proposals SET expires_at=clock_timestamp() WHERE id=%s",
+            (proposal_id,))
+        assert cloud_postgres.query("SELECT public.expire_restaurant_changes()") == 1
+        assert cloud_postgres.query("SELECT public.expire_restaurant_changes()") == 0
+        assert cloud_postgres.query(
+            "SELECT status FROM public.restaurant_change_proposals WHERE id=%s",
+            (proposal_id,)) == "expired"
+        for settled_id, expected_status in settled.items():
+            assert cloud_postgres.query(
+                "SELECT status || ':' || result FROM public.restaurant_change_proposals WHERE id=%s",
+                (settled_id,)) == expected_status + ":existing result"
+    finally:
+        cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE id=%s",
+                             (proposal_id,))
+        for settled_id in settled_ids:
+            cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE id=%s",
+                                 (settled_id,))
+
+
+def test_legacy_pending_proposal_gets_one_seven_day_migration_window(cloud):
+    proposal_id = cloud_postgres.query(
+        "INSERT INTO public.restaurant_change_proposals "
+        "(restaurant_id, restaurant_name, action, payload, summary, created_at) "
+        "VALUES ('expiry-migration-test', 'Expiry migration test', 'delete', '{}'::jsonb, "
+        "'[]'::jsonb, clock_timestamp() - interval '30 days') RETURNING id")
+    try:
+        cloud_postgres.query(
+            "DELETE FROM public.restaurant_change_proposals WHERE status='expired' AND id<>%s",
+            (proposal_id,))
+        cloud_postgres.query(
+            "ALTER TABLE public.restaurant_change_proposals DROP COLUMN IF EXISTS expires_at")
+        cloud_postgres.query(
+            "ALTER TABLE public.restaurant_change_proposals "
+            "DROP CONSTRAINT IF EXISTS restaurant_change_proposals_status_check")
+        cloud_postgres.query(
+            "ALTER TABLE public.restaurant_change_proposals "
+            "ADD CONSTRAINT restaurant_change_proposals_status_check "
+            "CHECK (status IN ('pending', 'applied', 'outdated'))")
+        before = cloud_postgres.query("SELECT clock_timestamp()")
+        with cloud_postgres.connect() as connection:
+            connection.execute(schema_sql(), prepare=False)
+        after = cloud_postgres.query("SELECT clock_timestamp()")
+        expiry = cloud_postgres.query(
+            "SELECT expires_at FROM public.restaurant_change_proposals WHERE id=%s",
+            (proposal_id,))
+        assert before + timedelta(days=7) <= expiry <= after + timedelta(days=7)
+
+        with cloud_postgres.connect() as connection:
+            connection.execute(schema_sql(), prepare=False)
+        assert cloud_postgres.query(
+            "SELECT expires_at FROM public.restaurant_change_proposals WHERE id=%s",
+            (proposal_id,)) == expiry
+    finally:
+        with cloud_postgres.connect() as connection:
+            connection.execute(schema_sql(), prepare=False)
+        cloud_postgres.query("DELETE FROM public.restaurant_change_proposals WHERE id=%s",
+                             (proposal_id,))
