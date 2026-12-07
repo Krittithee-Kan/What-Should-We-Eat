@@ -22,9 +22,9 @@ a meal. Signed-in users can propose restaurant changes and vote on them.
   signed-in users must vote before a change is applied. Deletion hides the
   restaurant so its saved data can be restored. (ADDED Post-presentation: Proposal 
   is hard limited to 1 per restaurant by blocking further proposal when a proposal has been made. Any current remaining multiple proposals (or unexpected edge cases) keep the
-  current "not used - has changed" behavior. Finally, each proposal has 7-day duration limit started when the proposal is made.
+  current "not used — has changed" behavior. Finally, each proposal has 7-day duration limit started when the proposal is made.
   The current proposals made before this change will obtain full 7-day duration regardless of the actual time they were made. 
-  When the duration runs out, `0 day left`, the proposal is discarded and shown result as "not used - 7-day duration limit reached").
+  When the duration runs out, `0 day left`, the proposal is discarded and shown result as "not used — 7-day duration limit reached").
 
 The sections below explain how we reached this scope. Old desktop, route
 preview, admin-only editing and two-field budget plans have been replaced.
@@ -368,6 +368,6 @@ change the restaurant list by voting. I had an idea of making a detector that au
 and we had another idea of using an admin account for change approval instead, but those don't answer how customers could spam
 and make the voting list messy or taking away customers' autonomy for managing the restaurant list. So I decided to hard limit the proposal feature to one per restaurant, to encourage customers to focus on the ongoing proposals than making a new one while still retaining the freedom to managing the list themselves.
 
-One last idea is to limit each proposal to 7-day duration to pair with the idea above. So one proposal won't stay forever and block other people from requesting change. Any ongoing proposals made before this change will obtain the full 7-day duration as if they were made recently. When 7-day duration limit has been reached, `0 day left`, the proposal is discarded and shown to the result as "not used - 7-day duration limit reached". Since the "Manage Restaurant" feature relies on popular votes, this ensures that the less popular one won't block the ability to change the restaurant list when 5/5 votes have not been reached in a reasonable time.
+One last idea is to limit each proposal to 7-day duration to pair with the idea above. So one proposal won't stay forever and block other people from requesting change. Any ongoing proposals made before this change will obtain the full 7-day duration as if they were made recently. When 7-day duration limit has been reached, `0 day left`, the proposal is discarded and shown to the result as "not used — 7-day duration limit reached". Since the "Manage Restaurant" feature relies on popular votes, this ensures that the less popular one won't block the ability to change the restaurant list when 5/5 votes have not been reached in a reasonable time.
 
 The existing behavior where a change that can no longer be applied is reported as "not used — the restaurant had changed" is kept unchanged in case of any unexpected behavior.  
