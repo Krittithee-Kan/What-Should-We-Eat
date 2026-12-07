@@ -64,18 +64,43 @@ show when restaurant and menu data were last checked.
   tests. I also debugged the filter hover highlight and UI cluster issue on
   mobile. For the restaurant proposal limit, I implemented pending-proposal
   blocking in the database and management list, added the button explanation,
-  and added focused and opt-in integration tests.
-- References: `tests/``test_filter.py`,`test_pick.py`,`test_validate.py`,
-  `test_storage.py`,`test_sample_restaurants.py` (only on dataset check).
-  `7d0144b` and `8783ec0` for UI debugs. Proposal-limit files:
-  `database/change_schema.sql`/`f8c8fa6`, `app/data/restaurant_admin.py`/`6ebb350`, `web/manage.js`/`c81ccba`,
-  `web/manage.css`/`30f5cef`, `tests/test_cloud.py`/`7701004`, `tests/test_cloud_integration.py`/`e1189f4`,
-  and `tests/test_restaurant_admin.py`/`e54cbde`.
+  then added seven-day expiry, migration grace for existing proposals,
+  request-time and scheduled expiry checks, the expired-history message, and
+  the pending countdown UI. And I added focused and opt-in integration tests.
+  
+- References: Existing tests: `tests/test_filter.py`, `tests/test_pick.py`,
+  `tests/test_validate.py`, `tests/test_storage.py`, and
+  `tests/test_sample_restaurants.py` (only on dataset check). UI debugging:
+  `7d0144b` and `8783ec0`. 
+  
+  Proposal-limit files:
+  `database/change_schema.sql`/`f8c8fa6`,
+  `app/data/restaurant_admin.py`/`6ebb350`, `web/manage.js`/`c81ccba`,
+  `web/manage.css`/`30f5cef`, `tests/test_cloud.py`/`7701004`,
+  `tests/test_cloud_integration.py`/`e1189f4`, and
+  `tests/test_restaurant_admin.py`/`e54cbde`.
+
+  Seven-day expiry files: `database/change_schema.sql`/`3042fc0`,
+  `app/web.py`/`ab897a2`, `vercel.json`/`25e7771`,
+  `docs/VERCEL.md`/`6aab9fe`, `app/data/restaurant_admin.py`/`971f3c1`,
+  `app/data/restaurant_changes.py`/`c950c3b`,
+  `app/logic/restaurant_changes.py`/`5829390`,
+  `web/manage-votes.js`/`3fa636c`, `web/manage-votes.css`/`bffc3bb`,
+  `web/manage.js`/`42d25d2`, and `web/index.html`/`275670c`.
+  Expiry tests: `tests/test_cloud.py`/`33c7791`,
+  `tests/test_cloud_integration.py`/`1d99d5d`,
+  `tests/test_manage_login.py`/`51dfade`,
+  `tests/test_restaurant_admin.py`/`3f14b55`, and
+  `tests/test_restaurant_changes.py`/`51f6185`.
+
 - What I inspected: I reviewed part of my tests and AI suggested tests to
   observe if there were differences to what I expected before testing and
   checked if the tests cover enough cases. I tested UI on mobile manually and
   found 2 minor issues. For the proposal limit, I wrote the post-presentation
   plan and an expected test result, then reviewed AI decision confirmations with the plan.
+  I extended the post-presentation plan and wrote an expected outcome for expiry behavior. 
+  I skimmed through the test cases, the expected expiry behavior, and tested using Docker for localhost server.
+  
 - My decision and reason: I accepted the tests because I manually checked them
   to see if the tests made sense and answered the cases. Some were different
   than what I thought of, but ultimately the same tests I've had/expected. I
@@ -86,11 +111,24 @@ show when restaurant and menu data were last checked.
   outcome are preserved (block feature also retroactively made the existing proposals pending, blocking new actions, so
   this is ideal for the next update implementation), and other users' lists are updated on refresh/reopen rather than
   live-polling.
+  For the 7-day limit, I chose a seven-day limit so a proposal cannot block
+  restaurant actions indefinitely, while pending proposals present during
+  migration receive a full seven days. Expiry takes priority at the deadline;
+  the existing outdated-proposal behavior remains unchanged. The expiry result
+  uses the em dash wording in `PLAN.md`. The results and unverified database cases are recorded in evidence 12. 
+  I also tested the updated UI in the Docker workflow; Ctrl+F5 made the countdown visible.
+
 - Supporting evidence: `uv run --with pytest pytest -q` passed and I checked
   that the tests covered enough important cases. UI debugs were tested using
   local bundled demo catalog. For the proposal limit, the focused pytest run
   returned **50 passed, 1 deselected**. Targeted
   `git diff --check` on the changed task files passed.
+  For the 7-day limit, the focused proposal-management run returned
+  **55 passed, 8 skipped, 1 deselected**. The full suite returned
+  **344 passed, 8 skipped, 2 failed**; the failures and skipped PostgreSQL
+  integration cases are detailed in evidence 12. The Docker browser showed the
+  updated countdown after Ctrl+F5; only an actual expiry/unblocking outcome 
+  were not reported as manually verified.
 
 ## AI use
 
@@ -435,6 +473,8 @@ Results:
   manual Docker/browser verification was performed. `git diff --check` on the
   changed task files passed; a broader check reported trailing whitespace in
   the existing modified `PLAN.md`, which was not changed for this task.
+- I also confirmed that Ctrl+F5 in the Docker browser made the updated blocking
+  behaviors appeared more as expected from the plan.
 
 ### 12. Seven-day proposal expiry — expected outcomes (7 December)
 
@@ -468,7 +508,8 @@ Results:
   changes.
 - `vercel.json` parsed and the daily cron entry was verified; `git diff --check`
   passed. The application build could not run because npm/Node.js is unavailable.
-  Manual Docker and browser verification was not performed.
+- I later confirmed that Ctrl+F5 in the Docker browser made the updated
+  countdown visible. The seven-day expiry/unblocking behavior were not reported as manually verified.
 
 ## What the evidence does not establish
 
