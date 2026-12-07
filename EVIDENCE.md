@@ -399,39 +399,7 @@ API's `price_thb`; fixing the script passed at both widths. Build and whitespace
 checks passed. Artifacts: `/tmp/wswe-max-budget-check.cjs` and
 `/tmp/wswe-max-budget-{1440,390}.png`.
 
-## What the evidence does not establish
-
-- Prices and business status are not confirmed current. Unknown prices stay
-  null. Brand menus remain separate from branch-picker data.
-- External map tiles can fail. A passing check does not guarantee uptime.
-- Restore recovers restaurants deleted through the editor, with their saved
-  menus; it is not a general backup recovery claim.
-- Mocked login and simulated location checks do not test a real account or
-  permission prompt. Historical `/tmp/` artifacts may not exist on another
-  machine; do not claim they are available without checking.
-- No completed user walkthrough is documented here. Record the participant's
-  task, difficulty, feedback and resulting change when it happens. If it is
-  still pending at the demonstration, give the real planned date.
-
-Setup references: [database/README.md](database/README.md) and
-[docs/VERCEL.md](docs/VERCEL.md). Collection evidence is under
-`../restaurant-dataset/next-release/collections/`.
-
-## Documentation review — 3 December
-
-This edit changes only EVIDENCE.md and PLAN.md. It reorganizes the history,
-uses simpler explanations and adds Siriphanaphon's contribution with commit
-references. Napat's existing text is kept unchanged and checked against the
-original files using Git authorship information.
-
-The local check `env -u WSWE_TEST_DATABASE_URL .venv/bin/python -m pytest -q`
-returned **339 passed, 4 skipped in 3.50s**. The four cloud integration cases
-were skipped because no disposable database was configured for this run.
-This is not a new production or full database-integration check. No application
-code, database or deployment was changed. The documents are left local for
-review, without a commit or push.
-
-## Restaurant proposal limit — expected outcomes
+### 11. Restaurant proposal limit — expected outcomes (7 December)
 
 When one user submits a delete proposal for **1980 Slowbar Coffee**, every
 user's refreshed Manage Restaurant list shows that restaurant's Edit and
@@ -467,3 +435,37 @@ Results:
   manual Docker/browser verification was performed. `git diff --check` on the
   changed task files passed; a broader check reported trailing whitespace in
   the existing modified `PLAN.md`, which was not changed for this task.
+
+## What the evidence does not establish
+
+- Prices and business status are not confirmed current. Unknown prices stay
+  null. Brand menus remain separate from branch-picker data.
+- External map tiles can fail. A passing check does not guarantee uptime.
+- Restore recovers restaurants deleted through the editor, with their saved
+  menus; it is not a general backup recovery claim.
+- Mocked login and simulated location checks do not test a real account or
+  permission prompt. Historical `/tmp/` artifacts may not exist on another
+  machine; do not claim they are available without checking.
+- No completed user walkthrough is documented here. Record the participant's
+  task, difficulty, feedback and resulting change when it happens. If it is
+  still pending at the demonstration, give the real planned date.
+
+Setup references: [database/README.md](database/README.md) and
+[docs/VERCEL.md](docs/VERCEL.md). Collection evidence is under
+`../restaurant-dataset/next-release/collections/`.
+
+## Documentation review — 3 December
+
+This edit changes only EVIDENCE.md and PLAN.md. It reorganizes the history,
+uses simpler explanations and adds Siriphanaphon's contribution with commit
+references. Napat's existing text is kept unchanged and checked against the
+original files using Git authorship information.
+
+The local check `env -u WSWE_TEST_DATABASE_URL .venv/bin/python -m pytest -q`
+returned **339 passed, 4 skipped in 3.50s**. The four cloud integration cases
+were skipped because no disposable database was configured for this run.
+This is not a new production or full database-integration check. No application
+code, database or deployment was changed. The documents are left local for
+review, without a commit or push.
+
+
