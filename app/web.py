@@ -1,6 +1,8 @@
 """Dependency-free web adapter over the existing Python application logic."""
 
 import json
+import hmac
+import logging
 import os
 import random
 import sqlite3
@@ -304,6 +306,21 @@ class WebHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/cron/expire-proposals":
+            secret = os.environ.get("CRON_SECRET", "")
+            if not secret:
+                self._send_json(503, {"error": "Proposal expiry is not configured."})
+                return
+            if not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + secret):
+                self._send_json(401, {"error": "Unauthorized."})
+                return
+            try:
+                expired = restaurant_changes.expire()
+            except (OSError, ValueError):
+                self._send_json(503, {"error": "Proposal expiry is temporarily unavailable."})
+                return
+            self._send_json(200, {"expired": expired})
+            return
         if url.path == "/api/reports":
             try:
                 user = _sessions.get(self._session_token())
@@ -507,15 +524,34 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(500, {"error": "The restaurant list could not be saved"})
 
 
+def _expire_proposals_periodically(stop_event):
+    while not stop_event.is_set():
+        try:
+            restaurant_changes.expire()
+        except (OSError, ValueError):
+            logging.getLogger(__name__).exception("Could not expire restaurant change proposals")
+        if stop_event.wait(60):
+            break
+
+
 def run():
     port = int(os.environ.get("PORT", "5173"))
     server = ThreadingHTTPServer((HOST, port), WebHandler)
+    stop_expiry = threading.Event()
+    expiry_thread = None
+    if not os.environ.get("MAP_DATA_PATH"):
+        expiry_thread = threading.Thread(
+            target=_expire_proposals_periodically, args=(stop_expiry,), daemon=True)
+        expiry_thread.start()
     print(f"What Should We Eat? running at http://localhost:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        stop_expiry.set()
+        if expiry_thread:
+            expiry_thread.join(timeout=2)
         server.server_close()
 
 
