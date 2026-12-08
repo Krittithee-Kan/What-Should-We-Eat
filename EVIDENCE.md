@@ -1,19 +1,5 @@
 # Development evidence
 
-## Review form placement — 4 December 2026
-
-Requested outcome: show the existing restaurant reviews before the user's
-rating/comment form and Update/Delete buttons. Keep the heading and aggregate
-rating above the reviews.
-
-Result: the render function now places the review list before the form/login
-prompt. A nonempty list has 12px of spacing before the form/prompt, and the
-HTML references version 3 of both review assets. JavaScript syntax and
-`git diff --check` passed. With cloud database variables unset, pytest returned
-339 passed and 4 skipped in 3.56s; hosted integration tests were skipped.
-The diff was checked for DOM order. No browser visual check or production
-deployment was performed for this change.
-
 This file explains who contributed, what we checked, what happened, and what
 we still do not know. [PLAN.md](PLAN.md) explains how the plan changed.
 
@@ -618,7 +604,21 @@ API's `price_thb`; fixing the script passed at both widths. Build and whitespace
 checks passed. Artifacts: `/tmp/wswe-max-budget-check.cjs` and
 `/tmp/wswe-max-budget-{1440,390}.png`.
 
-### 11. Restaurant proposal limit — expected outcomes (7 December)
+### 11. Review form placement — 4 December 2026
+
+Requested outcome: show the existing restaurant reviews before the user's
+rating/comment form and Update/Delete buttons. Keep the heading and aggregate
+rating above the reviews.
+
+Result: the render function now places the review list before the form/login
+prompt. A nonempty list has 12px of spacing before the form/prompt, and the
+HTML references version 3 of both review assets. JavaScript syntax and
+`git diff --check` passed. With cloud database variables unset, pytest returned
+339 passed and 4 skipped in 3.56s; hosted integration tests were skipped.
+The diff was checked for DOM order. No browser visual check or production
+deployment was performed for this change.
+
+### 12. Restaurant proposal limit — expected outcomes (7 December)
 
 When one user submits a delete proposal for **1980 Slowbar Coffee**, every
 user's refreshed Manage Restaurant list shows that restaurant's Edit and
@@ -657,7 +657,7 @@ Results:
 - I also confirmed that Ctrl+F5 in the Docker browser made the updated blocking
   behaviors appeared more as expected from the plan.
 
-### 12. Seven-day proposal expiry — expected outcomes (7 December)
+### 13. Seven-day proposal expiry — expected outcomes (7 December)
 
 In the default-state scenario, one user proposes deleting **1980 Slowbar
 Coffee**. Other users' edit/delete actions are blocked while that proposal is
@@ -692,6 +692,12 @@ Results:
 - I later confirmed that Ctrl+F5 in the Docker browser made the updated
   countdown visible. The seven-day expiry/unblocking behavior were not reported as manually verified.
 
+## User feedback
+- User role: A Mahidol University International College student.
+- Task attempted: Using the browser on a mobile phone.
+- Observation: Found some UIs to not be intuitive (the de-selecting filters aesthetic is hard to see on mobile and one notice was overlapping some map UIs)
+- Response: Changed the filter de-selection aesthetic to also show a bolded button border, so it's more noticeable. Added a button to minimize/maximize the blocking notice, so users can now use the UIs that were overlapped.
+
 ## What the evidence does not establish
 
 - Prices and business status are not confirmed current. Unknown prices stay
@@ -702,15 +708,13 @@ Results:
 - Mocked login and simulated location checks do not test a real account or
   permission prompt. Historical `/tmp/` artifacts may not exist on another
   machine; do not claim they are available without checking.
-- No completed user walkthrough is documented here. Record the participant's
-  task, difficulty, feedback and resulting change when it happens. If it is
-  still pending at the demonstration, give the real planned date.
 
 Setup references: [database/README.md](database/README.md) and
 [docs/VERCEL.md](docs/VERCEL.md). Collection evidence is under
 `../restaurant-dataset/next-release/collections/`.
 
-## Documentation review — 3 December
+## Checkpoint update
+### Documentation review — 3 December
 
 This edit changes only EVIDENCE.md and PLAN.md. It reorganizes the history,
 uses simpler explanations and adds Siriphanaphon's contribution with commit
@@ -724,7 +728,7 @@ This is not a new production or full database-integration check. No application
 code, database or deployment was changed. The documents are left local for
 review, without a commit or push.
 
-## Merge conflict verification — 8 December 2026
+### Merge conflict verification — 8 December 2026
 
 Combined the restored local changes with upstream without removing any
 nonblank upstream lines from PLAN.md or EVIDENCE.md. The proposal adapter
@@ -742,3 +746,9 @@ The eight disposable PostgreSQL integration tests were not run.
 `npm run build` passed Python compilation, ten JavaScript syntax checks, schema
 loading and the catalog checksum. `git diff --check` passed after removing
 trailing spaces from one preserved PLAN.md line. No browser check was run.
+
+## Final status
+- What works: [completed behaviour and links to supporting checks]
+- What remains unfinished: [behaviour and limitations]
+- What user feedback revealed: [brief takeaway or link to the entry above]
+- What we would improve next: [priorities]
