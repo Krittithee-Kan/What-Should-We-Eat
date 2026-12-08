@@ -54,8 +54,59 @@ show when restaurant and menu data were last checked.
 
 ### Krittithee Kanjanapinchote
 
+I created the repository and worked on the filter and pick logic, accounts,
+reviews, menu reports and voting, with AI assistance for implementation and
+checks.
 
+- Filter and pick: A restaurant matches only if one dish passes every chosen
+  filter, so price, cuisine and dish type belong to each dish, not the
+  restaurant. `pick_restaurant` turns a random number into a position in the
+  matches, so tests can use fixed numbers. Files: `app/logic/filter.py`,
+  `app/logic/pick.py`. Commits:
+  [cde7346](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/cde7346),
+  [e25b7da](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/e25b7da),
+  [7c19885](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/7c19885).
+- Accounts and reviews: Added a login page with guest mode, hashed passwords
+  and a limit on wrong login tries. Logged-in users can give 1 to 5 stars and a
+  comment, then see and edit them on My reviews. Commits:
+  [1b3ef59](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/1b3ef59),
+  [cb5e042](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/cb5e042),
+  [91967dd](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/91967dd).
+- Menu reports and voting: Logged-in users can report a new dish, a changed
+  price or a missing price. Nothing changes until 5 different users confirm.
+  Each user has one vote, and removing a vote removes only that user's vote.
+  The same rule now applies to every Manage Restaurant change. Commits:
+  [31cfc29](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/31cfc29),
+  [4161f45](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/4161f45).
+- Fair picking: The wheel uses only the nearest branch of a chain, so a chain
+  with many branches does not get more chances. Dishes without a price join
+  the wheel only when no budget is set. The header counts each restaurant and
+  dish once. Commits:
+  [8fbb862](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/8fbb862),
+  [1d56143](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/1d56143),
+  [d4bee1a](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/d4bee1a).
+- Location pin: Replaced the latitude and longitude boxes in Manage Restaurant
+  with a map where you drop a pin. Commit:
+  [fbe87d8](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/fbe87d8).
 
+One correction was the price limit. The first rule treated a maximum of 60 as
+strictly less than 60, so a 60-baht dish was hidden. I changed it to "60 or
+less", because a student with 60 baht can afford that dish.
+`test_filter_by_max_price_includes_the_limit` in `tests/test_filter.py` checks
+it. I also changed how dishes without a price are handled: the first version
+left all of them out, but with no budget there is nothing to check, so they now
+join the wheel and show "Price not listed".
+
+Siriphanaphon connected my filter and pick logic to the map and database and
+moved login sessions to PostgreSQL for the deployed site. Napat tested filter,
+pick, validate and storage and describes his own work below. Tests for the
+report and vote rules are in `tests/test_reports.py`.
+
+These checks confirm the rules on tested inputs, not whether prices are current
+or whether 5 votes is the right number for real users. The vote rule has not
+been tried with real users yet, so a user walkthrough is still needed. My
+proposed next improvement is one page that lists every report waiting for
+votes, so reports reach 5 confirmations faster.
 
 ### Napat Oonsamatham
 - My technical contribution: I tested filter, pick, validate, and storage features. I implemented and tested 6 more verifiable restaurants with a new "Italian" cuisine, making sure that the addition does not interfere the previous tests. And debugged the filter hover highlight and UI cluster issue on mobile.
@@ -66,7 +117,7 @@ show when restaurant and menu data were last checked.
 
 ## AI use
 
-- Codex and GitHub Copilot assisted implementation, UI review and test work.
+- Codex, claude, and GitHub Copilot assisted implementation, UI review and test work.
 
 ## Repository used for deployment
 
