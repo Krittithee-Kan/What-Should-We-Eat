@@ -799,7 +799,7 @@ loading and the catalog checksum. `git diff --check` passed after removing
 trailing spaces from one preserved PLAN.md line. No browser check was run.
 
 ## Final status
-- What works: [completed behaviour and links to supporting checks]
-- What remains unfinished: [behaviour and limitations]
-- What user feedback revealed: [brief takeaway or link to the entry above]
-- What we would improve next: [priorities]
+- What works: Filtering/picking with inclusive maximum budgets and the map/catalog, account and review flows, restaurant proposal/voting and one-pending-proposal protection, Settings/mobile layout, and seven-day proposal expiry are covered by [the picker and catalog checks](#10-maximum-budget-only--3-december), [restaurant proposal checks](#12-restaurant-proposal-limit--expected-outcomes-7-december), [expiry checks](#13-seven-day-proposal-expiry--expected-outcomes-7-december), and [the final pytest/build verification](#merge-conflict-verification--8-december-2026).
+- What remains unfinished: We feel that the 'Managing Restaurant' feature is "unfinished". The changes we made fixed some flaws that we showed in the presentation, but it feels still far from a proper system that is mainly driven by users and their vote popularity (users autonomy vs. a robust justifying system). The recent changes also gave us a limitation where users are restricted to 1 proposal per restaurant compared to the previous versions. An implementation that doesn't restrict the users the ability to manage restaurant as a whole would be preferable if we could invent a better plan. 
+- What user feedback revealed: That we should also account for mobile users while implementing, for UIs and features to be consistent across PC and mobile.
+- What we would improve next: We would improve the interaction of users for managing restaurants. Currently, it takes care of some troubles like duplicate proposals or too many proposals, but we believe that a more "fairer" core experience could be thought of and implemented where the users are allowed to make multiple proposals without obstructing each other. We also still think that some admin accounts could be good to regulate suspicious or unwanted behaviors if the users might be harassing others with the votes, reviews, or reports.
