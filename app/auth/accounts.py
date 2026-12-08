@@ -1,4 +1,5 @@
 """Sign up and log in rules. Storage is supplied by a user repository."""
+import hashlib
 import re
 import threading
 import time
@@ -67,24 +68,28 @@ class AccountService:
             raise UsernameTakenError("That username is already taken.")
         return public_user(user)
 
-    def log_in(self, username, password):
+    def log_in(self, username, password, *, source=None):
         wrong = AuthenticationError("Wrong username or password.")
         try:
             username = normalize_username(username)
         except AccountError:
             raise wrong from None
-        if not isinstance(password, str):
+        if not isinstance(password, str) or not 1 <= len(password) <= MAX_PASSWORD_LENGTH:
             raise wrong
-        self._check_not_locked(username)
+        # HTTP callers supply a validated network source. Keep legacy in-process
+        # callers compatible, but never use a global username bucket on HTTP.
+        key = username if source is None else "login-v2:" + hashlib.sha256(
+            (source + "\0" + username).encode()).hexdigest()
+        self._check_not_locked(key)
         user = self.repository.find_by_username(username)
         stored = user["password_hash"] if user else DUMMY_HASH
         if not verify_password(password, stored) or user is None:
-            self._record_failure(username)
+            self._record_failure(key)
             raise wrong
         with self._lock:
-            self._failures.pop(username, None)
+            self._failures.pop(key, None)
         if self.attempts:
-            self.attempts.clear(username)
+            self.attempts.clear(key)
         return public_user(user)
 
     def _check_not_locked(self, username):

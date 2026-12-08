@@ -78,13 +78,14 @@ def test_cloud_management_does_not_trust_a_localhost_header(monkeypatch):
     from app import web
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("ADMIN_USERNAMES", "owner")
+    monkeypatch.setenv("TRUSTED_VOTER_IDS", "1")
     monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: None))
     request = web.WebHandler.__new__(web.WebHandler)
     request.headers = {"Host": "localhost"}
     assert not request._can_manage()
-    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"username": "member"}))
-    assert request._can_manage()
-    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"username": "owner"}))
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"id": 2, "username": "member"}))
+    assert not request._can_manage()
+    monkeypatch.setattr(web, "_sessions", SimpleNamespace(get=lambda token: {"id": 1, "username": "owner"}))
     assert request._can_manage()
 
 

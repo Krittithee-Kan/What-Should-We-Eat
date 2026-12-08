@@ -56,7 +56,7 @@
   function render(user, canManage = false) {
     box.replaceChildren();
     logoutRow.hidden = !user;
-    // The server allows signed-in members to propose and vote in both modes.
+    // The server grants management only to owner-approved contributors.
     manageButton.hidden = !user || !canManage;
     const name = document.createElement("span");
     name.className = "account-name";

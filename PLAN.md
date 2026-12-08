@@ -1,5 +1,12 @@
 # Implementation plan
 
+## Review form placement — 4 December 2026
+
+Move the review form below the existing review list, as requested by the user.
+Keep the Reviews heading and aggregate rating above the list. Change the DOM
+order so reading and keyboard order agree, add spacing above the form, and
+refresh the review asset versions. Verify the layout and run pytest.
+
 This file explains the original plan and how it changed. Older steps describe
 what we intended at that time. [EVIDENCE.md](EVIDENCE.md) records the checks and
 results; a planned check here is not a claim that it passed.
@@ -370,4 +377,21 @@ and make the voting list messy or taking away customers' autonomy for managing t
 
 One last idea is to limit each proposal to 7-day duration to pair with the idea above. So one proposal won't stay forever and block other people from requesting change. Any ongoing proposals made before this change will obtain the full 7-day duration as if they were made recently. When 7-day duration limit has been reached, `0 day left`, the proposal is discarded and shown to the result as "not used — 7-day duration limit reached". Since the "Manage Restaurant" feature relies on popular votes, this ensures that the less popular one won't block the ability to change the restaurant list when 5/5 votes have not been reached in a reasonable time.
 
-The existing behavior where a change that can no longer be applied is reported as "not used — the restaurant had changed" is kept unchanged in case of any unexpected behavior.  
+The existing behavior where a change that can no longer be applied is reported as "not used — the restaurant had changed" is kept unchanged in case of any unexpected behavior.
+
+## Security patches — 4 December
+
+The owner requested patches for the security review. Restrict catalog proposals
+and confirmations to explicitly approved account IDs, defaulting to no approved
+voters. Keep ordinary signup, browsing and reviews available. Scope HTTP login
+throttling to a validated request source plus username and bound password input.
+Add frame-denial headers to Vercel and the Python server. Document deployment
+configuration and existing-vote review. Add regression checks, run pytest and
+build validation, and keep these changes local without deploying.
+
+## Merge conflict resolution — 8 December 2026
+
+Combine the restored local changes with the latest upstream work. Preserve
+Napat's contribution notes, proposal limits, seven-day expiry and migration
+behavior. Keep voter authorization before expiry processing, retain both
+deployment settings, and run pytest and the build before committing and pushing.

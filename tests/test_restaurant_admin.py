@@ -128,6 +128,7 @@ def test_bootstrap_includes_pending_proposal_state(monkeypatch):
 
 
 def test_stale_proposal_is_rejected_before_no_change_comparison(monkeypatch):
+    monkeypatch.setenv('TRUSTED_VOTER_IDS', '1')
     from app.data import restaurant_changes
     from app.logic.restaurant_changes import NothingChangedError
     current = dict(form(), id='existing', revision='current')

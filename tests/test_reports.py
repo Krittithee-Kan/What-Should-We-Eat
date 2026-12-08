@@ -21,6 +21,11 @@ MENU = {"r1": [{"id": "m1", "name": "Rice with Omelet", "variant": None, "price_
 USERS = [{"id": n, "username": f"user{n}"} for n in range(1, 8)]
 
 
+@pytest.fixture(autouse=True)
+def approved_test_voters(monkeypatch):
+    monkeypatch.setenv("TRUSTED_VOTER_IDS", ",".join(str(user["id"]) for user in USERS))
+
+
 def make_service():
     applied = []
 

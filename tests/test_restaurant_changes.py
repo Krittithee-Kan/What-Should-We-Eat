@@ -23,6 +23,7 @@ def test_expired_result_message_is_exact_and_outdated_message_is_preserved():
 
 
 def test_pending_expires_due_proposals_and_exposes_server_clock(monkeypatch):
+    monkeypatch.setenv("TRUSTED_VOTER_IDS", "4")
     calls = []
     result = {
         "pending": [{

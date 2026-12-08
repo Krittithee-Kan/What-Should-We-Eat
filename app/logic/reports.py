@@ -4,6 +4,7 @@ A report changes nothing by itself. The menu only changes after
 CONFIRMATIONS_NEEDED different people confirm the same report.
 """
 from app.constants import CATEGORIES, CUISINES
+from app.auth.voters import can_vote, require_voter
 from app.presentation import CATEGORY_LABELS, CUISINE_LABELS
 
 CONFIRMATIONS_NEEDED = 5
@@ -182,6 +183,7 @@ class ReportService:
         reports.sort(key=lambda report: (-report["confirmations"], report["created_at"]))
         return {
             "logged_in": True,
+            "can_vote": can_vote(user),
             "username": user["username"],
             "needed": self.needed,
             "changes_saved": self.repository.persistent,
@@ -192,6 +194,8 @@ class ReportService:
 
     def _act(self, action, restaurant_id, user, fields):
         self._require(user)
+        if action in {"submit", "confirm"}:
+            require_voter(user)
         restaurant_id = clean_restaurant_id(restaurant_id)
         result = self.repository.act(action, dict(fields, restaurant_id=restaurant_id,
                                                   user_id=user["id"], needed=self.needed))

@@ -1,5 +1,6 @@
 """Opt-in: WSWE_TEST_DATABASE_URL must point to a disposable wswe_test_* database."""
 import http.client
+import hashlib
 import json
 import os
 import secrets
@@ -73,16 +74,19 @@ def test_login_throttling_crosses_instances(cloud):
     first.sign_up(name, "test_password_123")
     for service in (first, second, first, second, first):
         with pytest.raises(AuthenticationError):
-            service.log_in(name, "wrong_password")
+            service.log_in(name, "wrong_password", source="192.0.2.1")
     with pytest.raises(TooManyAttemptsError):
-        second.log_in(name, "test_password_123")
-    cloud_postgres.query("UPDATE public.login_attempts SET locked_until=now()-interval '1 second' WHERE username=%s", (name,))
-    assert second.log_in(name, "test_password_123")["username"] == name
+        second.log_in(name, "test_password_123", source="192.0.2.1")
+    assert second.log_in(name, "test_password_123", source="192.0.2.2")["username"] == name
+    key = "login-v2:" + hashlib.sha256(("192.0.2.1\0" + name).encode()).hexdigest()
+    cloud_postgres.query("UPDATE public.login_attempts SET locked_until=now()-interval '1 second' WHERE username=%s", (key,))
+    assert second.log_in(name, "test_password_123", source="192.0.2.1")["username"] == name
 
 
 @pytest.fixture
 def servers(cloud):
-    admin = username()
+    accounts = AccountService(PostgresUserRepository())
+    voters = [accounts.sign_up(username(), "test_password_123") for _ in range(5)]
     processes = []
     ports = []
     code = """from http.server import ThreadingHTTPServer
@@ -94,11 +98,12 @@ server.serve_forever()
     try:
         for _ in range(2):
             process = subprocess.Popen([sys.executable, "-u", "-c", code],
-                env={**os.environ, "VERCEL": "1", "ADMIN_USERNAMES": admin},
+                env={**os.environ, "VERCEL": "1",
+                     "TRUSTED_VOTER_IDS": ",".join(str(user["id"]) for user in voters)},
                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
             processes.append(process)
             ports.append(int(process.stdout.readline()))
-        yield ports, admin
+        yield ports, voters
     finally:
         for process in processes:
             process.terminate()
@@ -107,7 +112,7 @@ server.serve_forever()
 
 def request(port, path, payload=None, cookie=None, origin="https://food.vercel.app", host="food.vercel.app"):
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
-    headers = {"Host": host, "Origin": origin}
+    headers = {"Host": host, "Origin": origin, "X-Vercel-Forwarded-For": "192.0.2.10"}
     if cookie:
         headers["Cookie"] = cookie
     body = None
@@ -125,26 +130,35 @@ def request(port, path, payload=None, cookie=None, origin="https://food.vercel.a
 
 
 def test_http_auth_reviews_reports_and_voting_across_processes(servers):
-    (first, second), admin = servers
+    (first, second), voters = servers
+    admin = voters[0]["username"]
     status, _, bootstrap = request(first, "/api/map/bootstrap")
     assert status == 200 and bootstrap["count"] == 470
     assert request(first, "/")[0] == 200
     assert request(first, "/api/manage/bootstrap", host="localhost")[0] == 401
-    status, headers, body = request(first, "/api/auth/signup", {"username": admin, "password": "test_password_123"})
+    status, headers, body = request(first, "/api/auth/login", {"username": admin, "password": "test_password_123"})
     assert status == 200, body
     assert "Secure" in headers["Set-Cookie"]
     cookie = headers["Set-Cookie"].split(";", 1)[0]
     status, _, me = request(second, "/api/auth/me", cookie=cookie)
     assert status == 200 and me["user"]["username"] == admin and me["can_manage"]
     assert request(second, "/api/manage/bootstrap", cookie=cookie)[0] == 200
-    status, member_headers, _ = request(first, "/api/auth/signup", {
-        "username": username(), "password": "test_password_123"})
+    status, member_headers, _ = request(first, "/api/auth/login", {
+        "username": voters[1]["username"], "password": "test_password_123"})
     assert status == 200
     member_cookie = member_headers["Set-Cookie"].split(";", 1)[0]
     status, _, member = request(second, "/api/auth/me", cookie=member_cookie)
     assert status == 200 and member["user"] and member["can_manage"]
     assert request(second, "/api/manage/bootstrap", cookie=member_cookie)[0] == 200
     assert request(second, "/api/manage/restaurants/add", {"name": "Incomplete proposal"}, member_cookie)[0] == 400
+    status, unapproved_headers, _ = request(first, "/api/auth/signup", {
+        "username": username(), "password": "test_password_123"})
+    assert status == 200
+    unapproved_cookie = unapproved_headers["Set-Cookie"].split(";", 1)[0]
+    assert not request(second, "/api/auth/me", cookie=unapproved_cookie)[2]["can_manage"]
+    assert request(second, "/api/manage/bootstrap", cookie=unapproved_cookie)[0] == 403
+    assert request(second, "/api/reports/confirm", {
+        "restaurant_id": "test", "report_id": 1}, unapproved_cookie)[0] == 403
     restaurant_id = cloud_postgres.query("SELECT min(id) FROM public.restaurants")
     status, _, body = request(first, "/api/reviews/save", {"restaurant_id": restaurant_id, "rating": 4, "comment": "Test ' quote; ทดสอบ"}, cookie)
     assert status == 200, body
@@ -181,8 +195,8 @@ def test_http_auth_reviews_reports_and_voting_across_processes(servers):
     status, _, withdrawn = request(first, "/api/manage/changes/withdraw", {"change_id": change_id}, member_cookie)
     assert status == 200 and withdrawn['change']['votes'] == 1
     cookies = [cookie, member_cookie]
-    for _ in range(3):
-        status, h, _ = request(first, "/api/auth/signup", {"username": username(), "password": "test_password_123"})
+    for user in voters[2:]:
+        status, h, _ = request(first, "/api/auth/login", {"username": user["username"], "password": "test_password_123"})
         assert status == 200
         cookies.append(h['Set-Cookie'].split(';', 1)[0])
     for index, voter in enumerate(cookies[1:], start=2):

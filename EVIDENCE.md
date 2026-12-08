@@ -1,5 +1,19 @@
 # Development evidence
 
+## Review form placement — 4 December 2026
+
+Requested outcome: show the existing restaurant reviews before the user's
+rating/comment form and Update/Delete buttons. Keep the heading and aggregate
+rating above the reviews.
+
+Result: the render function now places the review list before the form/login
+prompt. A nonempty list has 12px of spacing before the form/prompt, and the
+HTML references version 3 of both review assets. JavaScript syntax and
+`git diff --check` passed. With cloud database variables unset, pytest returned
+339 passed and 4 skipped in 3.56s; hosted integration tests were skipped.
+The diff was checked for DOM order. No browser visual check or production
+deployment was performed for this change.
+
 This file explains who contributed, what we checked, what happened, and what
 we still do not know. [PLAN.md](PLAN.md) explains how the plan changed.
 
@@ -543,4 +557,21 @@ This is not a new production or full database-integration check. No application
 code, database or deployment was changed. The documents are left local for
 review, without a commit or push.
 
+## Merge conflict verification — 8 December 2026
 
+Combined the restored local changes with upstream without removing any
+nonblank upstream lines from PLAN.md or EVIDENCE.md. The proposal adapter
+and expiry test retain all upstream lines; voter approval runs before expiry.
+Both CRON_SECRET and TRUSTED_VOTER_IDS remain documented.
+
+The first pytest run returned 367 passed, 8 skipped and 1 failed: the expiry
+test account lacked the newly required voting grant. Adding that grant kept
+all existing assertions. The security regression also checks that an unapproved
+account cannot trigger pending-list database queries or expiry.
+
+Final check: `env -u WSWE_TEST_DATABASE_URL -u DATABASE_URL -u VERCEL
+.venv/bin/python -m pytest -q` returned **368 passed, 8 skipped in 9.47s**.
+The eight disposable PostgreSQL integration tests were not run.
+`npm run build` passed Python compilation, ten JavaScript syntax checks, schema
+loading and the catalog checksum. `git diff --check` passed after removing
+trailing spaces from one preserved PLAN.md line. No browser check was run.

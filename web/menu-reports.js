@@ -101,7 +101,7 @@
           if (!(await send("/api/reports/withdraw", { report_id: report.id }))) undo.disabled = false;
         });
         actions.append(undo);
-      } else {
+      } else if (data.can_vote) {
         const confirm = el("button", "Confirm", "primary");
         confirm.type = "button";
         confirm.title = "I also saw this change at the restaurant";
@@ -241,7 +241,9 @@
       parts.push(message);
     }
     parts.push(pendingList());
-    if (formOpen) {
+    if (!data.can_vote) {
+      parts.push(el("p", "Menu changes are confirmed by owner-approved contributors.", "report-empty"));
+    } else if (formOpen) {
       parts.push(form());
     } else {
       const open = el("button", "Report a menu change", "report-open");
@@ -255,6 +257,7 @@
 
   // Open the report form with one dish already chosen, then jump to the price box.
   function openPriceForm(menuItemId) {
+    if (!data || !data.can_vote) return;
     preset = menuItemId;
     formOpen = true;
     notice = null;
@@ -275,7 +278,7 @@
 
   // Dishes with no price get a link for logged-in users. The price still needs confirmations.
   function addPriceLinks() {
-    if (!data || !data.logged_in) return;
+    if (!data || !data.logged_in || !data.can_vote) return;
     const unpriced = new Set(data.menu.filter((item) => item.price_thb == null).map((item) => item.id));
     document.querySelectorAll("#menu-list .menu-row[data-menu-item-id]").forEach((row) => {
       const price = row.lastElementChild;

@@ -21,6 +21,7 @@
 .review-error{color:var(--error);font-size:12px;margin:0}
 .review-login{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--rose);margin:0 0 12px}
 .review-list{display:grid;gap:2px}
+.review-list:not(:empty)+.review-form,.review-list:not(:empty)+.review-login{margin-top:12px}
 .review{padding:10px 0;border-bottom:1px solid var(--line)}
 .review:last-child{border-bottom:0}
 .review-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
