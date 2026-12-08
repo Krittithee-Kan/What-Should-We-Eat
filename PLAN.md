@@ -368,7 +368,7 @@ a real user's task, feedback and any resulting change when it happens. Update
 member entries with supported work before final submission. Showing the last
 verification date of restaurant/menu data is a proposed next improvement.
 
-## 9. Post-presentation changes and contributions
+## 9. Post-presentation changes and contributions — 7 December
 
 The main idea is to change "Manage Restaurant" behaviors, so the experience seems more "fair" with customers' ability to
 change the restaurant list by voting. I had an idea of making a detector that auto-discard ongoing votes if something has changed
