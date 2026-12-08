@@ -25,46 +25,213 @@ failed check stays in the record even when a later change fixes the problem.
 
 ### Siriphanaphon Sirikun — 6680085 — GitHub: Blimmy
 
-I worked on the map, database, restaurant management and deployment, with
-AI assistance for implementation and checks. I also created Spinny.
+I worked on restaurant data, the desktop-to-web transition, the map and meal
+wheel, PostgreSQL, restaurant management, Spinny, Settings, deployment and
+security. AI assisted implementation, debugging and checks. Earlier designs
+that were later replaced are identified below.
 
-- Map and API: Connected Python filtering to the restaurant list and map pins
-  through one response in `app/map/service.py`, so both use the same rules.
-  Commits: [01303ff](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/01303ff),
-  [8ce7fbb](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/8ce7fbb).
-- Database: Added PostgreSQL tables and import tools. The collection importer
-  skips existing IDs to preserve edits, so updated source prices need a separate
-  update. Unknown prices stay null. Commit:
-  [8c72e35](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/8c72e35).
-- Restaurant management: Added search, edit, delete and restore. Deletion hides
-  records with `active=false`; revision checks reject outdated edits. The current
-  app requires votes before applying changes. Commit:
-  [b0f76a4](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/b0f76a4).
-- Spinny: Created the mascot and added eight poses under `web/assets/spinny/`.
-  Its pose changes with searching, spinning, results and empty results, alongside
-  text messages. Commit:
-  [4958ec7](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/4958ec7).
-- Deployment: Added Vercel support, connected Neon and stored sessions in
-  PostgreSQL so separate server processes recognize the same login. Commits:
-  [d4ccc9f](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/d4ccc9f),
-  [d3461a8](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/d3461a8).
+#### Early data, interface and budget controls
 
-One correction was Vercel requests returning 404 when the URL included
-`?path=...`. I changed `app/web.py` to match only the URL path. The regression
-test in `tests/test_manage_login.py` checks that map requests return 200 and
-invalid logins return 401 instead of a routing 404. Other tests cover matching,
-imports and management in `tests/test_map.py`, `tests/test_collection_import.py`
-and `tests/test_restaurant_admin.py`.
+I added 19 restaurants and 266 source-listed menu entries, English names,
+cuisine/category choices and sample/presentation tests. I built the first
+`tkinter` interface with price and food filters, matching restaurants and a
+random choice, separating controls, labels and theme code under `app/ui/`.
+[336c90a], [e228a09]
 
-I integrated teammates' work with hosted deployment in
-[71c8717](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/71c8717)
-and [e18d4b7](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/e18d4b7).
-Krittithee's original login, reviews, reports and picker updates are his work;
-my role here was integration. Napat describes his own work below.
+I expanded and revised the demo dataset to 200 restaurants and 1,784 menus.
+Its comments identify 266 listed prices, 614 estimated prices and 904 added
+placeholder menus; this was not a verified current catalog. The later
+PostgreSQL dataset has separate source evidence. [09d10a3], [9552ca9]
 
-These checks confirm behaviour on tested inputs, not current prices or ease of
-use. A user walkthrough is still needed. My proposed next improvement is to
-show when restaurant and menu data were last checked.
+I added the Python-backed browser UI in `web/index.html`, `web/app.js` and
+`web/styles.css`, with filtering, matching dishes and animated filtered/surprise
+choices returned by Python. I also revised the desktop controls and both
+interfaces' button colors. [95afa8f], [7edbda5], [16efec7]
+
+For the web-only version, I removed the desktop UI, moved use cases and response
+construction into `app/logic/web.py`, kept display helpers in
+`app/presentation.py`, and made `app/web.py` the HTTP adapter. Web-logic and
+presentation tests check these rules without a browser. [3731bdf]
+
+I replaced the price slider with validated minimum/maximum inputs, then
+simplified the map to maximum only. Blank means no budget limit, negative
+values are rejected, and a maximum of 60 includes a 60-baht dish. Tests and
+recorded desktop/mobile checks covered validation, filtering, spinning and
+reset. [d239e55], [809d0e7]
+
+#### PostgreSQL, imports and shared catalog
+
+I added Docker Compose and PostgreSQL tables for parent locations, restaurants,
+menus, cuisines and dish types, with separate source/evidence records and
+catalog views including distance from Mahidol Salaya. `database/manage.py`
+and `database/verify.py` support setup, maintenance and verification; import
+scripts handle ZIP data, bulk data, areas and reviewed collections. [8c72e35]
+
+Imports validate IDs, classifications, coordinates within the 10 km boundary,
+source URLs, dates and price metadata. Unknown prices stay null, withdrawals
+and identity mappings retain their evidence, and malformed records are tested.
+Imports preserve existing IDs and edits, so changed source prices require an
+explicit update. [8c72e35]
+
+I published a SQL seed and checksum manifest containing 470 restaurants,
+2,097 branch menus and 692 unknown prices, with brand menus stored separately.
+[2d1efbe]
+
+The Italian-menu update added 91 menus across 18 branches: 66 Italian dishes,
+81 exact source-listed prices and ten null prices. Eight empty branches gained
+menus, bringing the snapshot to 470 restaurants, 2,188 branch menus and 702
+unknown prices. These are historical counts. [2cdb163]
+
+I added `database/export_seed.py` to export public catalog/source metadata
+without accounts, credentials, private histories, raw pages or local paths.
+Seed replay inserts missing IDs and preserves edits; recorded clean-import and
+replay checks verified the catalog and a deliberate temporary edit. [2cdb163]
+
+#### Map, meal wheel and restaurant management
+
+I connected PostgreSQL through `app/data/postgres_catalog.py` and added catalog,
+geographic and area helpers under `app/map/`. `app/map/service.py` returns one
+filtered result for both the restaurant list and map pins, plus details, meal
+choices, distances and Google Maps links. Explicit file/demo catalogs remain
+available; tests cover filters, coordinates, loading and the database adapter.
+Earlier road-data preparation, routing helpers and licensing notes remain in
+the repository, but the in-app route-preview flow was removed. [01303ff]
+
+I built the MapLibre interface and dish wheel with pins, clusters, restaurant
+and menu details, filters, filtered/surprise spins, location handling, reset,
+icons and responsive layouts. Selection highlights a restaurant and moves the
+map to it. Cancellation/version checks reject stale responses and spin results;
+animations respect reduced motion. [8ce7fbb]
+
+I added tested navigation bounds and labels for seven areas: campus, canteens,
+university entrances, Tang Sin/Salaya One, market/station, The Fourth and
+Central Salaya. [4b25164]
+
+I added database-backed search, add/edit/delete/restore and a management dialog.
+`app/logic/manage.py` validates restaurant fields, coordinates, menu IDs and
+prices. Deletion uses `active=false`; revision checks reject stale edits,
+audit records retain changes, stable menu IDs are preserved where appropriate,
+and successful edits refresh the catalog. Restore excludes source withdrawals.
+Tests cover forms, search, revisions and restoration. This direct editor later
+became a proposal/voting workflow through teammates' work and my integration.
+[b0f76a4]
+
+#### Spinny, Settings and review layout
+
+I created eight Spinny poses in 128px and 256px sizes: default, searching,
+hungry, happy, celebrate, dizzy, no-results and thinking-full. The UI changes
+poses with searching, spinning and results, alongside text messages. I later
+used its transparent 128px image as the map, login and My reviews favicon,
+retaining the original icons/header logo and checking the served image bytes.
+[4958ec7], [6279555]
+
+I moved 3D, Show labels and signed-in Logout into Settings, kept guest login,
+and added keyboard opening, Escape/outside-click dismissal, focus handling and
+switch states. I reduced text to 13px while retaining touch targets.
+[2cdb163], [8693f20]
+
+I added location retry with pending, denial, timeout and success feedback,
+ignoring stale location callbacks after navigation. I later removed its
+Settings button while retaining My location in the area dropdown. I also moved
+Manage Restaurant into Settings, closing the menu on opening its dialog and
+returning focus on closing. [6279555], [11bffca], [6960cf1]
+
+I moved Krittithee's existing review list above the rating/comment form and
+Update/Delete controls, keeping the heading and summary above it and adding
+spacing before the form/login prompt. [008548a]
+
+#### Hosted database and deployment
+
+I added Vercel's Python entry point, runtime/configuration and deployment
+exclusions. `app/data/cloud_postgres.py` uses psycopg with encrypted remote
+connections, parameter binding, query timeouts and generic client errors.
+I adapted the user, review, report, catalog and management repositories to it.
+[d4ccc9f]
+
+I extended Krittithee's login implementation with PostgreSQL session and
+login-attempt stores. Sessions store token hashes and support expiry/logout
+across processes. Hosted access checks, cross-origin checks, Secure cookies
+and refusal of old file-write endpoints were covered by cloud unit/integration
+tests; management permissions evolved with voting and the later security patch.
+[d4ccc9f]
+
+I added cloud database setup, `neon.ts`, deployment instructions and npm
+commands. `scripts/python.mjs` supplies environment settings; the build checks
+Python, JavaScript, schema construction and catalog checksums; the cloud-check
+script verifies deployment and cleans up temporary test data. [d4ccc9f],
+[d3461a8]
+
+The deployment record covers a temporary Neon test branch, loading 470
+restaurants/2,188 menus, Vercel database configuration and Python 3.12 deployment.
+I connected `blim.in.th`, although its DNS/HTTPS was still pending at that check.
+These records do not establish current site availability. [d3461a8]
+
+I fixed Vercel's `?path=...` rewrites causing routing 404s by dispatching on the
+URL path. Regression tests cover query-bearing map, authentication and
+management requests. I also corrected setup-connection/test configuration;
+a credential exposed by a failed test script was rotated and deployment
+settings refreshed. A two-process Neon test timed out despite passing on
+local disposable PostgreSQL; that limitation remains recorded. [d3461a8]
+
+#### Integration and conflict resolution
+
+- [e1dee05]: Combined map, management and Spinny with catalog/account work;
+  retained management/auth routes, added Italian-import support and a regression
+  test, and adjusted header/map sizing.
+- [71c8717]: Integrated Krittithee's nearest-branch picker, unique totals,
+  unpriced-dish behavior and login requirements while retaining hosted sessions,
+  matching management-button visibility to server permissions and adding checks.
+- [e18d4b7]: Integrated voting with cloud setup and deployment. Checks cover five
+  distinct votes, duplicates, withdrawal and applying once. I fixed stale
+  revisions to return a conflict before the no-change comparison.
+- [008548a]: Resolved restored-local-work conflicts while retaining Napat's notes,
+  proposal limits, seven-day expiry and migration behavior. I combined approval
+  checks with expiry, retained `CRON_SECRET` and `TRUSTED_VOTER_IDS`, and approved
+  the expiry test's account without changing its assertions. This is a normal
+  commit containing conflict resolutions; the preceding three are merge commits.
+
+#### Security patches
+
+I added `app/auth/voters.py` to restrict restaurant proposals/votes and
+menu-report submissions/confirmations to existing IDs in `TRUSTED_VOTER_IDS`.
+An empty list denies access; signup, a claimed username or forged JSON user IDs
+cannot grant it. Approved users retain the five-vote workflow, while browsing
+and reviews keep their existing rules. [008548a]
+
+I scoped HTTP login throttling by source IP and username, using hashed keys in
+the shared store. `app/auth/request_source.py` uses the socket peer outside
+Vercel and validates Vercel's forwarding header when hosted. Spoofed forwarding
+headers outside Vercel cannot change the bucket, and one source's failures do
+not consume another source's allowance.
+
+I capped passwords at 128 characters before hashing/verification and hosted
+authentication bodies at 4 KiB. Python and Vercel responses add
+`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY` and
+`X-Content-Type-Options: nosniff`. The CSP limits framing to reduce clickjacking
+risk without restricting map scripts, images or requests.
+
+`tests/test_security.py` covers approval/default denial, forged identities,
+source-specific throttling, forwarding headers, input limits and response
+headers. Existing report, management and cloud fixtures use approved accounts;
+authorization also precedes pending-list queries and expiry. [008548a]
+
+Deployment needs actual approved IDs and review of historical votes: stored
+votes are not removed automatically. A shared IP/username still shares a
+throttle bucket, and this patch does not stop distributed guessing. Setup
+requirements are documented in `docs/VERCEL.md`.
+
+#### Documentation, checks and remaining work
+
+I documented setup, backup/restore, provenance, seed replay, map behavior and
+deployment in the project README/plan/evidence, database/source/seed guides,
+`docs/MAP_DATA.md` and `docs/VERCEL.md`. I reorganized the history while preserving
+Napat's text and corrected the unauthenticated reports check from 200 to its
+actual 401 response. [1893710], [deee687], [278148a]
+
+Recorded checks include Python tests, disposable PostgreSQL, seed replay,
+desktop/mobile interaction, keyboard/focus, reduced motion, JavaScript and
+deployment. Some browser checks used mocked accounts or simulated location.
+
 
 ### Krittithee Kanjanapinchote
 
