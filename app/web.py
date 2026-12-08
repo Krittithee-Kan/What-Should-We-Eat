@@ -1,6 +1,8 @@
 """Dependency-free web adapter over the existing Python application logic."""
 
 import json
+import hmac
+import logging
 import os
 import random
 import sqlite3
@@ -34,6 +36,8 @@ from app.auth.memory_users import MemoryUserRepository
 from app.auth.sessions import COOKIE_NAME, SESSION_SECONDS, SessionStore
 from app.auth.postgres_sessions import PostgresSessionStore
 from app.auth.postgres_attempts import PostgresAttempts
+from app.auth.request_source import login_source
+from app.auth.voters import can_vote, VotingPermissionError
 from app.data import cloud_postgres
 from app.data import postgres_catalog
 from app.data.postgres_users import PostgresUserRepository
@@ -150,7 +154,7 @@ def _me_response(token):
     return {
         "user": user,
         "accounts_saved": _accounts().repository.persistent,
-        "can_manage": bool(user),
+        "can_manage": can_vote(user),
     }
 
 
@@ -175,6 +179,12 @@ def _delete_response(payload):
 class WebHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_ROOT), **kwargs)
+
+    def end_headers(self):
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
 
     def _send_json(self, status, payload, cookie=None):
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -204,7 +214,7 @@ class WebHandler(SimpleHTTPRequestHandler):
     def _can_manage(self):
         if _hosted_database():
             try:
-                return bool(_sessions.get(self._session_token()))
+                return can_vote(_sessions.get(self._session_token()))
             except OSError:
                 return False
         return urlsplit('http://' + self.headers.get('Host', '')).hostname in {'localhost', '127.0.0.1', '::1'}
@@ -216,10 +226,14 @@ class WebHandler(SimpleHTTPRequestHandler):
                 and (not origin or origin == scheme + '://' + self.headers.get('Host', '')))
 
     def _require_login_for_manage(self):
-        """Only logged-in users may propose or vote on changes; guests get 401."""
+        """Guests get 401; signed-in accounts need the owner's voting approval."""
         try:
-            if _sessions.get(self._session_token()):
-                return True
+            user = _sessions.get(self._session_token())
+            if user:
+                if can_vote(user):
+                    return True
+                self._send_json(403, {"error": "Only owner-approved accounts can manage restaurants."})
+                return False
         except OSError:
             self._send_json(503, {"error": "Accounts are unavailable right now."})
             return False
@@ -238,7 +252,8 @@ class WebHandler(SimpleHTTPRequestHandler):
             if self.path == "/api/auth/signup":
                 user = _accounts().sign_up(payload.get("username"), payload.get("password"))
             elif self.path == "/api/auth/login":
-                user = _accounts().log_in(payload.get("username"), payload.get("password"))
+                user = _accounts().log_in(payload.get("username"), payload.get("password"),
+                                         source=login_source(self.headers, self.client_address))
             else:
                 self._send_json(404, {"error": "Not found"})
                 return
@@ -295,7 +310,7 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(404, {"error": "Not found"})
                 return
             self._send_json(200, response)
-        except ReportError as error:
+        except (ReportError, VotingPermissionError) as error:
             self._send_json(error.status, {"error": str(error)})
         except json.JSONDecodeError:
             self._send_json(400, {"error": "Request must be JSON"})
@@ -304,6 +319,21 @@ class WebHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/cron/expire-proposals":
+            secret = os.environ.get("CRON_SECRET", "")
+            if not secret:
+                self._send_json(503, {"error": "Proposal expiry is not configured."})
+                return
+            if not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + secret):
+                self._send_json(401, {"error": "Unauthorized."})
+                return
+            try:
+                expired = restaurant_changes.expire()
+            except (OSError, ValueError):
+                self._send_json(503, {"error": "Proposal expiry is temporarily unavailable."})
+                return
+            self._send_json(200, {"expired": expired})
+            return
         if url.path == "/api/reports":
             try:
                 user = _sessions.get(self._session_token())
@@ -404,7 +434,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(403, {'error': 'Send JSON requests from this site.'})
                 return
             try:
-                valid_length = 0 < int(self.headers.get('Content-Length', '0')) <= 4_000_000
+                limit = 4096 if self.path.startswith('/api/auth/') else 4_000_000
+                valid_length = 0 < int(self.headers.get('Content-Length', '0')) <= limit
             except ValueError:
                 valid_length = False
             if not valid_length:
@@ -424,7 +455,7 @@ class WebHandler(SimpleHTTPRequestHandler):
             return
         try:
             if urlsplit(self.path).path.startswith('/api/manage/'):
-                # Signed-in users propose/vote; local requests must still be local.
+                # Approved users propose/vote; local requests must still be local.
                 if not self._require_login_for_manage():
                     return
                 if (self.headers.get_content_type() != 'application/json'
@@ -488,6 +519,8 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(404, {"error": "Not found"})
                 return
             self._send_json(200, response)
+        except VotingPermissionError as error:
+            self._send_json(error.status, {'error': str(error)})
         except InvalidForm as error:
             self._send_json(400, {'errors': error.errors})
         except restaurant_admin.ConflictError as error:
@@ -507,15 +540,34 @@ class WebHandler(SimpleHTTPRequestHandler):
                 self._send_json(500, {"error": "The restaurant list could not be saved"})
 
 
+def _expire_proposals_periodically(stop_event):
+    while not stop_event.is_set():
+        try:
+            restaurant_changes.expire()
+        except (OSError, ValueError):
+            logging.getLogger(__name__).exception("Could not expire restaurant change proposals")
+        if stop_event.wait(60):
+            break
+
+
 def run():
     port = int(os.environ.get("PORT", "5173"))
     server = ThreadingHTTPServer((HOST, port), WebHandler)
+    stop_expiry = threading.Event()
+    expiry_thread = None
+    if not os.environ.get("MAP_DATA_PATH"):
+        expiry_thread = threading.Thread(
+            target=_expire_proposals_periodically, args=(stop_expiry,), daemon=True)
+        expiry_thread.start()
     print(f"What Should We Eat? running at http://localhost:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        stop_expiry.set()
+        if expiry_thread:
+            expiry_thread.join(timeout=2)
         server.server_close()
 
 

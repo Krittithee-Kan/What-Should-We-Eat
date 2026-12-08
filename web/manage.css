@@ -46,6 +46,9 @@
 .manage-search{margin:14px 0 8px}
 .manage-search input{width:100%}
 .manage-list li .restaurant-row-actions{display:flex;gap:8px;flex-shrink:0}
+.manage-list .restaurant-action{position:relative}
+.manage-list .proposal-blocked{color:var(--muted);background:var(--soft);border-color:var(--line);cursor:not-allowed;opacity:.65}
+.manage-list .proposal-tooltip{position:absolute;z-index:10;right:0;bottom:calc(100% + 8px);width:min(320px,calc(100vw - 64px));padding:10px 12px;color:var(--panel);background:var(--ink);border-radius:6px;box-shadow:var(--shadow);font-size:12px;font-weight:500;line-height:1.45;text-align:left;pointer-events:none}
 .manage-list .manage-empty{justify-content:center;color:var(--muted);padding:24px;text-align:center}
 @media(max-width:700px){
  .manage-dialog .dish-row{grid-template-columns:1fr 1fr}

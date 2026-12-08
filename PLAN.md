@@ -1,5 +1,12 @@
 # Implementation plan
 
+## Review form placement — 4 December 2026
+
+Move the review form below the existing review list, as requested by the user.
+Keep the Reviews heading and aggregate rating above the list. Change the DOM
+order so reading and keyboard order agree, add spacing above the form, and
+refresh the review asset versions. Verify the layout and run pytest.
+
 This file explains the original plan and how it changed. Older steps describe
 what we intended at that time. [EVIDENCE.md](EVIDENCE.md) records the checks and
 results; a planned check here is not a claim that it passed.
@@ -20,7 +27,11 @@ a meal. Signed-in users can propose restaurant changes and vote on them.
   uses Neon for the database and Vercel for the website and Python API.
 - Restaurant add/edit/delete/restore actions are proposals. Five distinct
   signed-in users must vote before a change is applied. Deletion hides the
-  restaurant so its saved data can be restored.
+  restaurant so its saved data can be restored. (ADDED Post-presentation: Proposal 
+  is hard limited to 1 per restaurant by blocking further proposal when a proposal has been made. Any current remaining multiple proposals (or unexpected edge cases) keep the
+  current "not used — has changed" behavior. Finally, each proposal has 7-day duration limit started when the proposal is made.
+  The current proposals made before this change will obtain full 7-day duration regardless of the actual time they were made. 
+  When the duration runs out, `0 day left`, the proposal is discarded and shown result as "not used — 7-day duration limit reached").
 
 The sections below explain how we reached this scope. Old desktop, route
 preview, admin-only editing and two-field budget plans have been replaced.
@@ -39,12 +50,12 @@ maximum-budget rule is explained above.
 
 1. Project setup: folders, `requirements.txt`, pytest working. Check: `pytest` runs. (Krittithee)
 2. Sample list in `app/sample/restaurants.py`, including noodles 50, noodles 60, rice 45. (Krittithee)
-3. `filter_restaurants` + tests for the strict price rule, no match, one match and combined filters. Check: `pytest tests/test_filter.py`. (Krittithee, Third member (test))
-4. `pick_restaurant` + tests using fixed random numbers and an empty list. Check: `pytest tests/test_pick.py`. (Krittithee, Third member (test))
-5. `validate_restaurant` + tests for good and rejected input. Check: `pytest tests/test_validate.py`. (Third member)
-6. Storage: load/save/add/update/delete with a JSON file + tests for reopen, rejected input and damaged files. Check: `pytest tests/test_storage.py`. (Third member)
-7. Basic screens calling these functions, result shown as text. Check: manual walkthrough in EVIDENCE.md. (Frontend member)
-8. Animation that lands on the picked restaurant; user feedback session; fixes. (Frontend member, reviewed by Krittithee)
+3. `filter_restaurants` + tests for the strict price rule, no match, one match and combined filters. Check: `pytest tests/test_filter.py`. (Krittithee, Napat (test))
+4. `pick_restaurant` + tests using fixed random numbers and an empty list. Check: `pytest tests/test_pick.py`. (Krittithee, Napat (test))
+5. `validate_restaurant` + tests for good and rejected input. Check: `pytest tests/test_validate.py`. (Napat)
+6. Storage: load/save/add/update/delete with a JSON file + tests for reopen, rejected input and damaged files. Check: `pytest tests/test_storage.py`. (Napat)
+7. Basic screens calling these functions, result shown as text. Check: manual walkthrough in EVIDENCE.md. (Blimmy)
+8. Animation that lands on the picked restaurant; user feedback session; fixes. (Blimmy, reviewed by Krittithee)
 
 ### 26 November: interface and test work
 
@@ -356,3 +367,31 @@ A completed user walkthrough is not recorded in the current evidence. Record
 a real user's task, feedback and any resulting change when it happens. Update
 member entries with supported work before final submission. Showing the last
 verification date of restaurant/menu data is a proposed next improvement.
+
+## 9. Post-presentation changes and contributions — 7 December
+
+The main idea is to change "Manage Restaurant" behaviors, so the experience seems more "fair" with customers' ability to
+change the restaurant list by voting. I had an idea of making a detector that auto-discard ongoing votes if something has changed
+and we had another idea of using an admin account for change approval instead, but those don't answer how customers could spam
+and make the voting list messy or taking away customers' autonomy for managing the restaurant list. So I decided to hard limit the proposal feature to one per restaurant, to encourage customers to focus on the ongoing proposals than making a new one while still retaining the freedom to managing the list themselves.
+
+One last idea is to limit each proposal to 7-day duration to pair with the idea above. So one proposal won't stay forever and block other people from requesting change. Any ongoing proposals made before this change will obtain the full 7-day duration as if they were made recently. When 7-day duration limit has been reached, `0 day left`, the proposal is discarded and shown to the result as "not used — 7-day duration limit reached". Since the "Manage Restaurant" feature relies on popular votes, this ensures that the less popular one won't block the ability to change the restaurant list when 5/5 votes have not been reached in a reasonable time.
+
+The existing behavior where a change that can no longer be applied is reported as "not used — the restaurant had changed" is kept unchanged in case of any unexpected behavior.
+
+## Security patches — 4 December
+
+The owner requested patches for the security review. Restrict catalog proposals
+and confirmations to explicitly approved account IDs, defaulting to no approved
+voters. Keep ordinary signup, browsing and reviews available. Scope HTTP login
+throttling to a validated request source plus username and bound password input.
+Add frame-denial headers to Vercel and the Python server. Document deployment
+configuration and existing-vote review. Add regression checks, run pytest and
+build validation, and keep these changes local without deploying.
+
+## Merge conflict resolution — 8 December 2026
+
+Combine the restored local changes with the latest upstream work. Preserve
+Napat's contribution notes, proposal limits, seven-day expiry and migration
+behavior. Keep voter authorization before expiry processing, retain both
+deployment settings, and run pytest and the build before committing and pushing.

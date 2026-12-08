@@ -71,6 +71,8 @@ Under **Environment Variables**, add:
 | Key | Value | Environment |
 | --- | --- | --- |
 | `DATABASE_URL` | The PostgreSQL connection string from Neon with pooling **on** | Production |
+| `CRON_SECRET` | A long, randomly generated secret used to authorize proposal expiry | Production |
+| `TRUSTED_VOTER_IDS` | Comma-separated IDs of existing, owner-approved accounts | Production |
 
 Copy only the URL, without `psql`, quotes, or backticks. Keep it marked sensitive.
 Leave `MAP_DATA_PATH` unset: it selects a file/demo catalog and disables database
@@ -82,17 +84,50 @@ and initialize it the same way; avoid pointing unreviewed previews at production
 
 ## 4. Restaurant changes and voting
 
-Any signed-in account can open Manage Restaurant. Adding, editing, deleting or
-restoring creates a proposal; it applies only after five different users vote.
+Only accounts listed in `TRUSTED_VOTER_IDS` can open Manage Restaurant or submit
+and confirm menu reports. Adding, editing, deleting or restoring creates a
+proposal; it applies only after five different approved accounts vote.
 The proposer contributes the first vote. Repeated clicks do not add votes, and
 users can withdraw their own vote. A stale proposal cannot overwrite newer data.
-Guests can browse but cannot open management or vote. `ADMIN_USERNAMES` is no
-longer used. Existing accounts and sessions remain valid.
+Guests can browse but cannot open management or vote. Other signed-in accounts
+can still browse, write reviews and read menu reports. `ADMIN_USERNAMES` is not
+used. Existing accounts and sessions remain valid.
+
+The voting list defaults to empty: catalog writes stay disabled until the owner
+approves contributors. Look up existing accounts with a read-only owner query:
+
+```sql
+SELECT id, username FROM public.app_users ORDER BY id;
+```
+
+Verify the people behind those accounts before adding their actual IDs to the
+environment variable, for example `12,18,27,31,42`. Do not copy these example IDs
+or reserve future IDs. Five independent approved contributors are still needed.
+Configure each environment separately and redeploy after changing the list.
+Local mode uses the same setting. Usernames, JSON fields and public signup
+cannot grant this capability.
+
+Before enabling the list on an existing installation, review outstanding
+restaurant proposals and menu reports and remove untrusted votes through an
+owner-controlled maintenance procedure. Existing votes are not automatically
+discarded by this code patch; the database still counts votes already stored.
+Keep catalog writes disabled until that review is complete. Revoking an ID
+blocks future actions but does not retract that account's historical votes.
 
 For installations created before voting, apply `database/change_schema.sql`
 using the direct database-owner connection before deploying this version. It
-adds proposal/vote tables and functions without changing catalog or account rows.
-Fresh `database/cloud_setup.py` runs include this schema automatically.
+adds proposal/vote tables and functions, and gives already-pending proposals a
+fresh seven-day expiry window without changing catalog or account rows. Repeating
+schema setup does not extend that window. Fresh `database/cloud_setup.py` runs
+include this schema automatically.
+
+Pending proposals expire after seven days. The app checks deadlines while
+loading or acting on proposals, and the local server checks every minute. Vercel
+also runs the authenticated expiry endpoint daily. Vercel Hobby schedules can
+run within the scheduled hour and are limited to once daily, so the endpoint
+keeps inactive deployments tidy while request-time checks enforce the deadline
+when the app is used. Set `CRON_SECRET` in the same Vercel environment as
+`DATABASE_URL`.
 
 ## Verify and troubleshoot
 
@@ -102,7 +137,8 @@ Fresh `database/cloud_setup.py` runs include this schema automatically.
 - HTTP 503 on map/accounts: check `DATABASE_URL`, its Production scope, TLS options,
   that setup completed, and redeploy after changing environment variables.
 - API 404: use the repository root and the **Other** preset with this `vercel.json`.
-- Management missing: sign in and confirm the latest app is deployed. If voting
+- Management missing: sign in and check that the account's ID is included in
+  `TRUSTED_VOTER_IDS` on the deployed environment. If voting
   returns 503, check that `database/change_schema.sql` has been installed.
 - Local Docker mode still uses `python database/manage.py start` and
   `python -m app.web` when `DATABASE_URL` is not exported.
@@ -115,6 +151,30 @@ Never set this variable to the production database.
 References: [Vercel Python runtime](https://vercel.com/docs/functions/runtimes/python),
 [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json),
 [Neon connections](https://neon.com/docs/get-started/connect-neon).
+
+## Security behavior
+
+Vercel and the local Python handler send `Content-Security-Policy:
+frame-ancestors 'none'`, `X-Frame-Options: DENY`, and
+`X-Content-Type-Options: nosniff`. This CSP only controls framing; it does not
+restrict the map's scripts, tiles, workers or images.
+
+HTTP login failures are limited per source address and username, with the same
+five-failure / 60-second cooldown. Vercel uses its platform-provided
+`X-Vercel-Forwarded-For` header; outside Vercel only the socket peer is trusted.
+Missing or malformed platform source headers fail closed. See
+[Vercel request headers](https://vercel.com/docs/headers/request-headers).
+Do not set `VERCEL` on an Internet-accessible self-hosted server. Additional
+proxies require a deliberately configured trusted-proxy policy; arbitrary
+forwarding headers are ignored outside Vercel.
+
+Users sharing a source IP and username share a cooldown. Distributed attacks
+across many IPs still require platform rate limits or an authentication challenge;
+this patch specifically prevents a different source from locking a victim's
+account globally. The existing `login_attempts.username` text column stores
+hashed source/account keys; no database migration is required. Old username-only
+buckets do not block HTTP login after this patch. Login passwords are capped at
+128 characters before hashing and hosted auth requests at 4 KiB.
 
 ## Neon CLI workflow for this Python app
 

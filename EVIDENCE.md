@@ -11,46 +11,213 @@ failed check stays in the record even when a later change fixes the problem.
 
 ### Siriphanaphon Sirikun — 6680085 — GitHub: Blimmy
 
-I worked on the map, database, restaurant management and deployment, with
-AI assistance for implementation and checks. I also created Spinny.
+I worked on restaurant data, the desktop-to-web transition, the map and meal
+wheel, PostgreSQL, restaurant management, Spinny, Settings, deployment and
+security. AI assisted implementation, debugging and checks. Earlier designs
+that were later replaced are identified below.
 
-- Map and API: Connected Python filtering to the restaurant list and map pins
-  through one response in `app/map/service.py`, so both use the same rules.
-  Commits: [01303ff](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/01303ff),
-  [8ce7fbb](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/8ce7fbb).
-- Database: Added PostgreSQL tables and import tools. The collection importer
-  skips existing IDs to preserve edits, so updated source prices need a separate
-  update. Unknown prices stay null. Commit:
-  [8c72e35](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/8c72e35).
-- Restaurant management: Added search, edit, delete and restore. Deletion hides
-  records with `active=false`; revision checks reject outdated edits. The current
-  app requires votes before applying changes. Commit:
-  [b0f76a4](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/b0f76a4).
-- Spinny: Created the mascot and added eight poses under `web/assets/spinny/`.
-  Its pose changes with searching, spinning, results and empty results, alongside
-  text messages. Commit:
-  [4958ec7](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/4958ec7).
-- Deployment: Added Vercel support, connected Neon and stored sessions in
-  PostgreSQL so separate server processes recognize the same login. Commits:
-  [d4ccc9f](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/d4ccc9f),
-  [d3461a8](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/d3461a8).
+#### Early data, interface and budget controls
 
-One correction was Vercel requests returning 404 when the URL included
-`?path=...`. I changed `app/web.py` to match only the URL path. The regression
-test in `tests/test_manage_login.py` checks that map requests return 200 and
-invalid logins return 401 instead of a routing 404. Other tests cover matching,
-imports and management in `tests/test_map.py`, `tests/test_collection_import.py`
-and `tests/test_restaurant_admin.py`.
+I added 19 restaurants and 266 source-listed menu entries, English names,
+cuisine/category choices and sample/presentation tests. I built the first
+`tkinter` interface with price and food filters, matching restaurants and a
+random choice, separating controls, labels and theme code under `app/ui/`.
+[336c90a], [e228a09]
 
-I integrated teammates' work with hosted deployment in
-[71c8717](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/71c8717)
-and [e18d4b7](https://github.com/Krittithee-Kan/What-Should-We-Eat/commit/e18d4b7).
-Krittithee's original login, reviews, reports and picker updates are his work;
-my role here was integration. Napat describes his own work below.
+I expanded and revised the demo dataset to 200 restaurants and 1,784 menus.
+Its comments identify 266 listed prices, 614 estimated prices and 904 added
+placeholder menus; this was not a verified current catalog. The later
+PostgreSQL dataset has separate source evidence. [09d10a3], [9552ca9]
 
-These checks confirm behaviour on tested inputs, not current prices or ease of
-use. A user walkthrough is still needed. My proposed next improvement is to
-show when restaurant and menu data were last checked.
+I added the Python-backed browser UI in `web/index.html`, `web/app.js` and
+`web/styles.css`, with filtering, matching dishes and animated filtered/surprise
+choices returned by Python. I also revised the desktop controls and both
+interfaces' button colors. [95afa8f], [7edbda5], [16efec7]
+
+For the web-only version, I removed the desktop UI, moved use cases and response
+construction into `app/logic/web.py`, kept display helpers in
+`app/presentation.py`, and made `app/web.py` the HTTP adapter. Web-logic and
+presentation tests check these rules without a browser. [3731bdf]
+
+I replaced the price slider with validated minimum/maximum inputs, then
+simplified the map to maximum only. Blank means no budget limit, negative
+values are rejected, and a maximum of 60 includes a 60-baht dish. Tests and
+recorded desktop/mobile checks covered validation, filtering, spinning and
+reset. [d239e55], [809d0e7]
+
+#### PostgreSQL, imports and shared catalog
+
+I added Docker Compose and PostgreSQL tables for parent locations, restaurants,
+menus, cuisines and dish types, with separate source/evidence records and
+catalog views including distance from Mahidol Salaya. `database/manage.py`
+and `database/verify.py` support setup, maintenance and verification; import
+scripts handle ZIP data, bulk data, areas and reviewed collections. [8c72e35]
+
+Imports validate IDs, classifications, coordinates within the 10 km boundary,
+source URLs, dates and price metadata. Unknown prices stay null, withdrawals
+and identity mappings retain their evidence, and malformed records are tested.
+Imports preserve existing IDs and edits, so changed source prices require an
+explicit update. [8c72e35]
+
+I published a SQL seed and checksum manifest containing 470 restaurants,
+2,097 branch menus and 692 unknown prices, with brand menus stored separately.
+[2d1efbe]
+
+The Italian-menu update added 91 menus across 18 branches: 66 Italian dishes,
+81 exact source-listed prices and ten null prices. Eight empty branches gained
+menus, bringing the snapshot to 470 restaurants, 2,188 branch menus and 702
+unknown prices. These are historical counts. [2cdb163]
+
+I added `database/export_seed.py` to export public catalog/source metadata
+without accounts, credentials, private histories, raw pages or local paths.
+Seed replay inserts missing IDs and preserves edits; recorded clean-import and
+replay checks verified the catalog and a deliberate temporary edit. [2cdb163]
+
+#### Map, meal wheel and restaurant management
+
+I connected PostgreSQL through `app/data/postgres_catalog.py` and added catalog,
+geographic and area helpers under `app/map/`. `app/map/service.py` returns one
+filtered result for both the restaurant list and map pins, plus details, meal
+choices, distances and Google Maps links. Explicit file/demo catalogs remain
+available; tests cover filters, coordinates, loading and the database adapter.
+Earlier road-data preparation, routing helpers and licensing notes remain in
+the repository, but the in-app route-preview flow was removed. [01303ff]
+
+I built the MapLibre interface and dish wheel with pins, clusters, restaurant
+and menu details, filters, filtered/surprise spins, location handling, reset,
+icons and responsive layouts. Selection highlights a restaurant and moves the
+map to it. Cancellation/version checks reject stale responses and spin results;
+animations respect reduced motion. [8ce7fbb]
+
+I added tested navigation bounds and labels for seven areas: campus, canteens,
+university entrances, Tang Sin/Salaya One, market/station, The Fourth and
+Central Salaya. [4b25164]
+
+I added database-backed search, add/edit/delete/restore and a management dialog.
+`app/logic/manage.py` validates restaurant fields, coordinates, menu IDs and
+prices. Deletion uses `active=false`; revision checks reject stale edits,
+audit records retain changes, stable menu IDs are preserved where appropriate,
+and successful edits refresh the catalog. Restore excludes source withdrawals.
+Tests cover forms, search, revisions and restoration. This direct editor later
+became a proposal/voting workflow through teammates' work and my integration.
+[b0f76a4]
+
+#### Spinny, Settings and review layout
+
+I created eight Spinny poses in 128px and 256px sizes: default, searching,
+hungry, happy, celebrate, dizzy, no-results and thinking-full. The UI changes
+poses with searching, spinning and results, alongside text messages. I later
+used its transparent 128px image as the map, login and My reviews favicon,
+retaining the original icons/header logo and checking the served image bytes.
+[4958ec7], [6279555]
+
+I moved 3D, Show labels and signed-in Logout into Settings, kept guest login,
+and added keyboard opening, Escape/outside-click dismissal, focus handling and
+switch states. I reduced text to 13px while retaining touch targets.
+[2cdb163], [8693f20]
+
+I added location retry with pending, denial, timeout and success feedback,
+ignoring stale location callbacks after navigation. I later removed its
+Settings button while retaining My location in the area dropdown. I also moved
+Manage Restaurant into Settings, closing the menu on opening its dialog and
+returning focus on closing. [6279555], [11bffca], [6960cf1]
+
+I moved Krittithee's existing review list above the rating/comment form and
+Update/Delete controls, keeping the heading and summary above it and adding
+spacing before the form/login prompt. [008548a]
+
+#### Hosted database and deployment
+
+I added Vercel's Python entry point, runtime/configuration and deployment
+exclusions. `app/data/cloud_postgres.py` uses psycopg with encrypted remote
+connections, parameter binding, query timeouts and generic client errors.
+I adapted the user, review, report, catalog and management repositories to it.
+[d4ccc9f]
+
+I extended Krittithee's login implementation with PostgreSQL session and
+login-attempt stores. Sessions store token hashes and support expiry/logout
+across processes. Hosted access checks, cross-origin checks, Secure cookies
+and refusal of old file-write endpoints were covered by cloud unit/integration
+tests; management permissions evolved with voting and the later security patch.
+[d4ccc9f]
+
+I added cloud database setup, `neon.ts`, deployment instructions and npm
+commands. `scripts/python.mjs` supplies environment settings; the build checks
+Python, JavaScript, schema construction and catalog checksums; the cloud-check
+script verifies deployment and cleans up temporary test data. [d4ccc9f],
+[d3461a8]
+
+The deployment record covers a temporary Neon test branch, loading 470
+restaurants/2,188 menus, Vercel database configuration and Python 3.12 deployment.
+I connected `blim.in.th`, although its DNS/HTTPS was still pending at that check.
+These records do not establish current site availability. [d3461a8]
+
+I fixed Vercel's `?path=...` rewrites causing routing 404s by dispatching on the
+URL path. Regression tests cover query-bearing map, authentication and
+management requests. I also corrected setup-connection/test configuration;
+a credential exposed by a failed test script was rotated and deployment
+settings refreshed. A two-process Neon test timed out despite passing on
+local disposable PostgreSQL; that limitation remains recorded. [d3461a8]
+
+#### Integration and conflict resolution
+
+- [e1dee05]: Combined map, management and Spinny with catalog/account work;
+  retained management/auth routes, added Italian-import support and a regression
+  test, and adjusted header/map sizing.
+- [71c8717]: Integrated Krittithee's nearest-branch picker, unique totals,
+  unpriced-dish behavior and login requirements while retaining hosted sessions,
+  matching management-button visibility to server permissions and adding checks.
+- [e18d4b7]: Integrated voting with cloud setup and deployment. Checks cover five
+  distinct votes, duplicates, withdrawal and applying once. I fixed stale
+  revisions to return a conflict before the no-change comparison.
+- [008548a]: Resolved restored-local-work conflicts while retaining Napat's notes,
+  proposal limits, seven-day expiry and migration behavior. I combined approval
+  checks with expiry, retained `CRON_SECRET` and `TRUSTED_VOTER_IDS`, and approved
+  the expiry test's account without changing its assertions. This is a normal
+  commit containing conflict resolutions; the preceding three are merge commits.
+
+#### Security patches
+
+I added `app/auth/voters.py` to restrict restaurant proposals/votes and
+menu-report submissions/confirmations to existing IDs in `TRUSTED_VOTER_IDS`.
+An empty list denies access; signup, a claimed username or forged JSON user IDs
+cannot grant it. Approved users retain the five-vote workflow, while browsing
+and reviews keep their existing rules. [008548a]
+
+I scoped HTTP login throttling by source IP and username, using hashed keys in
+the shared store. `app/auth/request_source.py` uses the socket peer outside
+Vercel and validates Vercel's forwarding header when hosted. Spoofed forwarding
+headers outside Vercel cannot change the bucket, and one source's failures do
+not consume another source's allowance.
+
+I capped passwords at 128 characters before hashing/verification and hosted
+authentication bodies at 4 KiB. Python and Vercel responses add
+`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY` and
+`X-Content-Type-Options: nosniff`. The CSP limits framing to reduce clickjacking
+risk without restricting map scripts, images or requests.
+
+`tests/test_security.py` covers approval/default denial, forged identities,
+source-specific throttling, forwarding headers, input limits and response
+headers. Existing report, management and cloud fixtures use approved accounts;
+authorization also precedes pending-list queries and expiry. [008548a]
+
+Deployment needs actual approved IDs and review of historical votes: stored
+votes are not removed automatically. A shared IP/username still shares a
+throttle bucket, and this patch does not stop distributed guessing. Setup
+requirements are documented in `docs/VERCEL.md`.
+
+#### Documentation, checks and remaining work
+
+I documented setup, backup/restore, provenance, seed replay, map behavior and
+deployment in the project README/plan/evidence, database/source/seed guides,
+`docs/MAP_DATA.md` and `docs/VERCEL.md`. I reorganized the history while preserving
+Napat's text and corrected the unauthenticated reports check from 200 to its
+actual 401 response. [1893710], [deee687], [278148a]
+
+Recorded checks include Python tests, disposable PostgreSQL, seed replay,
+desktop/mobile interaction, keyboard/focus, reduced motion, JavaScript and
+deployment. Some browser checks used mocked accounts or simulated location.
+
 
 ### Krittithee Kanjanapinchote
 
@@ -109,11 +276,77 @@ proposed next improvement is one page that lists every report waiting for
 votes, so reports reach 5 confirmations faster.
 
 ### Napat Oonsamatham
-- My technical contribution: I tested filter, pick, validate, and storage features. I implemented and tested 6 more verifiable restaurants with a new "Italian" cuisine, making sure that the addition does not interfere the previous tests. And debugged the filter hover highlight and UI cluster issue on mobile.
-- References: `tests/``test_filter.py`,`test_pick.py`,`test_validate.py`,`test_storage.py`,`test_sample_restaurants.py` (only on dataset check). `7d0144b` and `8783ec0` for UI debugs.
-- What I inspected: I reviewed part of my tests and AI suggested tests to observe if there were differences to what I expected before testing and checked if the tests cover enough cases. I tested UI on mobile manually and found 2 minor issues.
-- My decision and reason: I accepted the tests because I manually checked them to see if the tests made sense and answered the cases. Some were different than what I thought of, but ultimately the same tests I've had/expected. I accepted the UI debugs because I tested them with bundled demo catalog locally and it seemed fixed.
-- Supporting evidence: `uv run --with pytest pytest -q` passed and I checked that the tests covered enough important cases. UI debugs were tested using local bundled demo catalog.
+- My technical contribution: I tested filter, pick, validate, and storage features. I
+  implemented and tested 6 more verifiable restaurants with a new "Italian"
+  cuisine, making sure that the addition does not interfere with the previous
+  tests. I also debugged the filter hover highlight and UI cluster issue on
+  mobile. For the restaurant proposal limit, I implemented pending-proposal
+  blocking in the database and management list, added the button explanation,
+  then added seven-day expiry, migration grace for existing proposals,
+  request-time and scheduled expiry checks, the expired-history message, and
+  the pending countdown UI. And I added focused and opt-in integration tests.
+  
+- References: Existing tests: `tests/test_filter.py`, `tests/test_pick.py`,
+  `tests/test_validate.py`, `tests/test_storage.py`, and
+  `tests/test_sample_restaurants.py` (only on dataset check). UI debugging:
+  `7d0144b` and `8783ec0`. 
+  
+  Proposal-limit files:
+  `database/change_schema.sql`/`f8c8fa6`,
+  `app/data/restaurant_admin.py`/`6ebb350`, `web/manage.js`/`c81ccba`,
+  `web/manage.css`/`30f5cef`, `tests/test_cloud.py`/`7701004`,
+  `tests/test_cloud_integration.py`/`e1189f4`, and
+  `tests/test_restaurant_admin.py`/`e54cbde`.
+
+  Seven-day expiry files: `database/change_schema.sql`/`3042fc0`,
+  `app/web.py`/`ab897a2`, `vercel.json`/`25e7771`,
+  `docs/VERCEL.md`/`6aab9fe`, `app/data/restaurant_admin.py`/`971f3c1`,
+  `app/data/restaurant_changes.py`/`c950c3b`,
+  `app/logic/restaurant_changes.py`/`5829390`,
+  `web/manage-votes.js`/`3fa636c`, `web/manage-votes.css`/`bffc3bb`,
+  `web/manage.js`/`42d25d2`, and `web/index.html`/`275670c`.
+  Expiry tests: `tests/test_cloud.py`/`33c7791`,
+  `tests/test_cloud_integration.py`/`1d99d5d`,
+  `tests/test_manage_login.py`/`51dfade`,
+  `tests/test_restaurant_admin.py`/`3f14b55`, and
+  `tests/test_restaurant_changes.py`/`51f6185`.
+
+- What I inspected: I reviewed part of my tests and AI suggested tests to
+  observe if there were differences to what I expected before testing and
+  checked if the tests cover enough cases. I tested UI on mobile manually and
+  found 2 minor issues. For the proposal limit, I wrote the post-presentation
+  plan and an expected test result, then reviewed AI decision confirmations with the plan.
+  I extended the post-presentation plan and wrote an expected outcome for expiry behavior. 
+  I skimmed through the test cases, the expected expiry behavior, and tested using Docker for localhost server.
+  
+- My decision and reason: I accepted the tests because I manually checked them
+  to see if the tests made sense and answered the cases. Some were different
+  than what I thought of, but ultimately the same tests I've had/expected. I
+  accepted the UI debugs because I tested them with bundled demo catalog locally
+  and it seemed fixed. For the proposal limit, I tested using the local Database-backed app and Docker
+  and found that the actions are blocked only while any
+  proposal is pending, existing competing proposals and their outdated
+  outcome are preserved (block feature also retroactively made the existing proposals pending, blocking new actions, so
+  this is ideal for the next update implementation), and other users' lists are updated on refresh/reopen rather than
+  live-polling.
+  For the 7-day limit, I chose a seven-day limit so a proposal cannot block
+  restaurant actions indefinitely, while pending proposals present during
+  migration receive a full seven days. Expiry takes priority at the deadline;
+  the existing outdated-proposal behavior remains unchanged. The expiry result
+  uses the em dash wording in `PLAN.md`. The results and unverified database cases are recorded in evidence 12. 
+  I also tested the updated UI in the Docker workflow; Ctrl+F5 made the countdown visible.
+
+- Supporting evidence: `uv run --with pytest pytest -q` passed and I checked
+  that the tests covered enough important cases. UI debugs were tested using
+  local bundled demo catalog. For the proposal limit, the focused pytest run
+  returned **50 passed, 1 deselected**. Targeted
+  `git diff --check` on the changed task files passed.
+  For the 7-day limit, the focused proposal-management run returned
+  **55 passed, 8 skipped, 1 deselected**. The full suite returned
+  **344 passed, 8 skipped, 2 failed**; the failures and skipped PostgreSQL
+  integration cases are detailed in evidence 12. The Docker browser showed the
+  updated countdown after Ctrl+F5; only an actual expiry/unblocking outcome 
+  were not reported as manually verified.
 
 ## AI use
 
@@ -422,6 +655,100 @@ API's `price_thb`; fixing the script passed at both widths. Build and whitespace
 checks passed. Artifacts: `/tmp/wswe-max-budget-check.cjs` and
 `/tmp/wswe-max-budget-{1440,390}.png`.
 
+### 11. Review form placement — 4 December 2026
+
+Requested outcome: show the existing restaurant reviews before the user's
+rating/comment form and Update/Delete buttons. Keep the heading and aggregate
+rating above the reviews.
+
+Result: the render function now places the review list before the form/login
+prompt. A nonempty list has 12px of spacing before the form/prompt, and the
+HTML references version 3 of both review assets. JavaScript syntax and
+`git diff --check` passed. With cloud database variables unset, pytest returned
+339 passed and 4 skipped in 3.56s; hosted integration tests were skipped.
+The diff was checked for DOM order. No browser visual check or production
+deployment was performed for this change.
+
+### 12. Restaurant proposal limit — expected outcomes (7 December)
+
+When one user submits a delete proposal for **1980 Slowbar Coffee**, every
+user's refreshed Manage Restaurant list shows that restaurant's Edit and
+Delete actions grayed out. Hover, keyboard focus, click and tap show: "There's
+an ongoing vote for this restaurant. Resolve it first before making another
+proposal, or wait until the request expires." None of those interactions
+performs the blocked action. Deleted restaurants with a pending proposal also
+have Restore blocked.
+
+A second edit, delete or restore request for the same restaurant is rejected by
+the proposal operation, including requests that bypass the browser. A pending
+proposal for a different restaurant does not block its actions. Proposals
+already pending when the rule is installed remain voteable; competing older
+proposals retain the existing behavior where a change that can no longer be
+applied is reported as "not used — the restaurant had changed." A completed
+proposal does not block a new one.
+
+Results:
+
+- The focused run
+  `.venv\Scripts\python.exe -m pytest tests\test_restaurant_admin.py tests\test_manage_login.py tests\test_cloud.py -k "not cloud_setup_has_no_local_database_or_cluster_role_dependency" -q`
+  returned **50 passed, 1 deselected**.
+- The full run `.venv\Scripts\python.exe -m pytest -q` returned
+  **339 passed, 5 skipped, 2 failed in 6.54s**. The seed/manifest check
+  failed because `database/seed/catalog.sql` did not match its manifest. The
+  review-order test returned `Baan Khun Mon Noodles` before `Aroi Rim Rang`,
+  opposite its expected order.
+- The opt-in PostgreSQL integration tests, including the new cross-user
+  1980 Slowbar Coffee scenario and legacy competing-proposal test, were skipped
+  because `WSWE_TEST_DATABASE_URL` was not configured. They were added but not
+  executed.
+- JavaScript syntax validation could not run because Node was unavailable. No
+  manual Docker/browser verification was performed. `git diff --check` on the
+  changed task files passed; a broader check reported trailing whitespace in
+  the existing modified `PLAN.md`, which was not changed for this task.
+- I also confirmed that Ctrl+F5 in the Docker browser made the updated blocking
+  behaviors appeared more as expected from the plan.
+
+### 13. Seven-day proposal expiry — expected outcomes (7 December)
+
+In the default-state scenario, one user proposes deleting **1980 Slowbar
+Coffee**. Other users' edit/delete actions are blocked while that proposal is
+pending. At the seven-day limit it has 4 of 5 votes, so it expires without
+being applied, leaves the pending list, and appears in result history as
+"not used — 7-day duration limit reached". The restaurant's actions are then
+unblocked. A fifth vote arriving at or after the deadline does not apply the
+proposal.
+
+Proposals already pending when the expiry change is installed receive a fresh
+seven days from migration, even if they were created earlier. Re-running schema
+setup does not extend that grace period. Proposals applied or marked outdated
+before expiry keep their existing results. Expiry processing is safe to repeat;
+an expired proposal cannot receive another vote or be withdrawn as pending.
+
+Results:
+
+- The focused proposal-management tests passed: **55 passed, 8 skipped, 1
+  deselected**. The deselected test fails before reaching task code because the
+  bundled catalog seed does not match its manifest. The eight PostgreSQL
+  integration tests, including the 4/5-vote 1980 Slowbar Coffee expiry and
+  migration-window cases, were skipped because no disposable
+  `WSWE_TEST_DATABASE_URL` was configured; those database outcomes remain
+  unverified.
+- The full suite reported **344 passed, 8 skipped, 2 failed**. The failures were
+  the catalog seed/manifest mismatch above and the existing newest-first review
+  ordering test (`tests/test_reviews.py::test_my_reviews_list_every_restaurant_i_reviewed_newest_first`),
+  which also failed when run by itself. Neither failure exercises the expiry
+  changes.
+- `vercel.json` parsed and the daily cron entry was verified; `git diff --check`
+  passed. The application build could not run because npm/Node.js is unavailable.
+- I later confirmed that Ctrl+F5 in the Docker browser made the updated
+  countdown visible. The seven-day expiry/unblocking behavior were not reported as manually verified.
+
+## User feedback
+- User role: A Mahidol University International College student.
+- Task attempted: Using the browser on a mobile phone.
+- Observation: Found some UIs to not be intuitive (the de-selecting filters aesthetic is hard to see on mobile and one notice was overlapping some map UIs)
+- Response: Changed the filter de-selection aesthetic to also show a bolded button border, so it's more noticeable. Added a button to minimize/maximize the blocking notice, so users can now use the UIs that were overlapped.
+
 ## What the evidence does not establish
 
 - Prices and business status are not confirmed current. Unknown prices stay
@@ -432,15 +759,13 @@ checks passed. Artifacts: `/tmp/wswe-max-budget-check.cjs` and
 - Mocked login and simulated location checks do not test a real account or
   permission prompt. Historical `/tmp/` artifacts may not exist on another
   machine; do not claim they are available without checking.
-- No completed user walkthrough is documented here. Record the participant's
-  task, difficulty, feedback and resulting change when it happens. If it is
-  still pending at the demonstration, give the real planned date.
 
 Setup references: [database/README.md](database/README.md) and
 [docs/VERCEL.md](docs/VERCEL.md). Collection evidence is under
 `../restaurant-dataset/next-release/collections/`.
 
-## Documentation review — 3 December
+## Checkpoint update
+### Documentation review — 3 December
 
 This edit changes only EVIDENCE.md and PLAN.md. It reorganizes the history,
 uses simpler explanations and adds Siriphanaphon's contribution with commit
@@ -453,3 +778,28 @@ were skipped because no disposable database was configured for this run.
 This is not a new production or full database-integration check. No application
 code, database or deployment was changed. The documents are left local for
 review, without a commit or push.
+
+### Merge conflict verification — 8 December 2026
+
+Combined the restored local changes with upstream without removing any
+nonblank upstream lines from PLAN.md or EVIDENCE.md. The proposal adapter
+and expiry test retain all upstream lines; voter approval runs before expiry.
+Both CRON_SECRET and TRUSTED_VOTER_IDS remain documented.
+
+The first pytest run returned 367 passed, 8 skipped and 1 failed: the expiry
+test account lacked the newly required voting grant. Adding that grant kept
+all existing assertions. The security regression also checks that an unapproved
+account cannot trigger pending-list database queries or expiry.
+
+Final check: `env -u WSWE_TEST_DATABASE_URL -u DATABASE_URL -u VERCEL
+.venv/bin/python -m pytest -q` returned **368 passed, 8 skipped in 9.47s**.
+The eight disposable PostgreSQL integration tests were not run.
+`npm run build` passed Python compilation, ten JavaScript syntax checks, schema
+loading and the catalog checksum. `git diff --check` passed after removing
+trailing spaces from one preserved PLAN.md line. No browser check was run.
+
+## Final status
+- What works: [completed behaviour and links to supporting checks]
+- What remains unfinished: [behaviour and limitations]
+- What user feedback revealed: [brief takeaway or link to the entry above]
+- What we would improve next: [priorities]

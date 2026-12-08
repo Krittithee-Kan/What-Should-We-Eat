@@ -63,11 +63,14 @@ def json_sql(payload):
 def bootstrap(search='', deleted=False):
     if not isinstance(search, str) or len(search) > 200 or '\x00' in search:
         raise ValueError('Search must be text up to 200 characters.')
+    query("SELECT public.expire_restaurant_changes();")
     parameter = json_sql({'search': search.strip()})
     condition = "NOT r.active AND EXISTS (SELECT 1 FROM audit.restaurant_edits e WHERE e.restaurant_id=r.id AND e.action='delete')" if deleted else 'r.active'
     result = query(f"""WITH catalog AS (
       SELECT r.id,r.name,r.branch_name,
         (SELECT count(*) FROM public.menu_items m WHERE m.restaurant_id=r.id AND m.active) AS dish_count,
+        EXISTS (SELECT 1 FROM public.restaurant_change_proposals p
+                WHERE p.restaurant_id=r.id AND p.status='pending') AS has_pending_proposal,
         CASE WHEN NOT r.active THEN md5(audit.restaurant_snapshot(r.id)::text) END AS revision
       FROM public.restaurants r WHERE {condition}
     ), filtered AS (
@@ -79,7 +82,8 @@ def bootstrap(search='', deleted=False):
       'match_count', (SELECT count(*) FROM filtered),
       'restaurants', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'id', id, 'name', name, 'branch_name', branch_name,
-        'dish_count', dish_count, 'revision', revision) ORDER BY lower(name), id)
+        'dish_count', dish_count, 'revision', revision,
+        'has_pending_proposal', has_pending_proposal) ORDER BY lower(name), id)
         FROM filtered),'[]'::jsonb),
       'parents', coalesce((SELECT jsonb_agg(jsonb_build_object('value',id,'label',name)
         ORDER BY name) FROM public.parent_locations),'[]'::jsonb));""")

@@ -18,11 +18,27 @@ async function send(path, payload) {
   return body;
 }
 
-const STATUS_TEXT = { applied: 'saved', outdated: 'not used — the restaurant had changed' };
+const STATUS_TEXT = {
+  applied: 'saved',
+  outdated: 'not used — the restaurant had changed',
+  expired: 'not used — 7-day duration limit reached',
+};
 
 export function changeVotes({ section, notice, onApplied, isBusy = () => false }) {
   let data = null;
   let working = false;
+  let refreshing = false;
+  let receivedAt = 0;
+
+  function expiryLabel(change) {
+    const expiresAt = Date.parse(change.expires_at);
+    const serverNow = Date.parse(data.server_now);
+    if (!Number.isFinite(expiresAt) || !Number.isFinite(serverNow)) return 'Expiry unavailable';
+    const remaining = expiresAt - serverNow - (Date.now() - receivedAt);
+    if (remaining <= 0) return 'Expiring…';
+    const days = Math.ceil(remaining / 86_400_000);
+    return `${days} ${days === 1 ? 'day' : 'days'} left`;
+  }
 
   async function act(path, changeId, button) {
     if (working || isBusy()) return;
@@ -64,7 +80,13 @@ export function changeVotes({ section, notice, onApplied, isBusy = () => false }
     const fill = node('span');
     fill.style.width = `${Math.min(100, (change.votes / data.needed) * 100)}%`;
     bar.append(fill);
-    progress.append(bar, node('span', `${change.votes} of ${data.needed} votes`));
+    const countdown = node(
+      'span',
+      `${change.votes} of ${data.needed} votes (${expiryLabel(change)})`,
+      'change-expiry',
+    );
+    countdown.dataset.changeId = String(change.id);
+    progress.append(bar, countdown);
     const actions = node('div', null, 'change-actions');
     if (change.voted) {
       actions.append(node('span', '✓ You voted', 'change-done'));
@@ -102,14 +124,37 @@ export function changeVotes({ section, notice, onApplied, isBusy = () => false }
   }
 
   async function refresh() {
+    if (refreshing) return;
+    refreshing = true;
     try {
       data = await send('/api/manage/changes');
+      receivedAt = Date.now();
       render();
     } catch (error) {
       section.hidden = false;
       section.replaceChildren(node('h3', 'Changes waiting for votes'), node('p', error.message, 'manage-help'));
+    } finally {
+      refreshing = false;
     }
   }
 
+  function updateCountdowns() {
+    if (!data) return;
+    const dialog = section.closest('dialog');
+    if (dialog && !dialog.open) return;
+    let due = false;
+    data.pending.forEach((change) => {
+      const countdown = section.querySelector(
+        `.change-expiry[data-change-id="${change.id}"]`,
+      );
+      if (!countdown) return;
+      const expiry = expiryLabel(change);
+      countdown.textContent = `${change.votes} of ${data.needed} votes (${expiry})`;
+      if (expiry === 'Expiring…') due = true;
+    });
+    if (due) refresh();
+  }
+
+  window.setInterval(updateCountdowns, 60_000);
   return { refresh };
 }

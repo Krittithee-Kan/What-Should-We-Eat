@@ -165,7 +165,7 @@
 
   function render(body) {
     data = body;
-    section.replaceChildren(el("h3", "Reviews"), summary(), data.logged_in ? form() : loginPrompt(), list());
+    section.replaceChildren(el("h3", "Reviews"), summary(), list(), data.logged_in ? form() : loginPrompt());
   }
 
   document.addEventListener("wswe:restaurant", (event) => {

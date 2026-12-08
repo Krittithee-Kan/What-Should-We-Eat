@@ -5,7 +5,12 @@
   - Krittithee Kanjanapinchote — 6580988 — Krittithee-Kan
   - Siriphanaphon Sirikun — 6680085 — Blimmy
   - Napat Oonsamatham — 6680964 — napat-oon
-- Intended users and problem: [who needs this and why, in your own words]
+- Intended users and problem:
+  - Who — Mahidol Salaya students choosing a meal, alone or with friends.
+  - Why — Today, we ask friends, scroll Google Maps, or go back to the same place again.
+    - It is slow — Hundreds of canteens, stalls and shops, and no single list to choose from.
+    - Prices are hidden — Menus sit in photos or are missing, so you can’t search by budget.
+    - Groups can’t decide — Nobody wants to choose, so everyone waits.
 
 ## Core workflow and scope
 - Feature 1 — Manage the mapped restaurant catalog: search, add, edit and delete restaurants and branch menus in PostgreSQL. Changes persist and refresh the map and header totals.
